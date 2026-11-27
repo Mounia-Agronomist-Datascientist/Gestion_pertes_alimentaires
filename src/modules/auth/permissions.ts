@@ -19,7 +19,8 @@ export type PermissionCode =
   | "audit.read"
   | "indicators.read"
   | "alerts.read.all"
-  | "alerts.resolve";
+  | "alerts.resolve"
+  | "surplus.allocate";
 
 export interface AuthUser {
   id: string;

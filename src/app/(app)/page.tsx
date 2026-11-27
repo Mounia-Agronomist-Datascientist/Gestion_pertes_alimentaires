@@ -9,6 +9,7 @@ import { alertsStartDateFromEnv, evaluateMissingDeclarations, listAlerts } from 
 import { alertTitle, fmtLongDay, missingDaysLabel, regularizationDeadline } from "./alertes/format";
 import { LossAlertCard } from "./alertes/loss-alert-card";
 import { findStoredProductionWeek } from "@/modules/referentiels/weeks";
+import { canAllocate, waitingTrayCount } from "@/modules/repartition";
 
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
@@ -31,6 +32,8 @@ export default async function HomePage({
   const alertKg = activeAlerts.reduce((sum, a) => sum + a.estimatedKg, 0);
   // Alertes d'analyse pas encore vues par ce compte (les 3 plus récentes à l'accueil).
   const lossAlerts = canReadLossAlerts(user) ? await listLossAlerts(db, user, { unseenOnly: true, limit: 50 }) : [];
+  // Barquettes mises en attente en salle des cartons, à répartir (décision du 27/11/2026).
+  const waitingTrays = await waitingTrayCount(db, user, toProductionLocalDate(new Date()));
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,6 +72,16 @@ export default async function HomePage({
             estimés →
           </Link>
         ))}
+
+      {waitingTrays > 0 && (
+        <Link
+          href="/repartition"
+          role="alert"
+          className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 font-semibold text-amber-950"
+        >
+          {waitingTrays.toLocaleString("fr-FR")} barquette{waitingTrays > 1 ? "s" : ""} en attente de répartition →
+        </Link>
+      )}
 
       {lossAlerts.length > 0 && (
         <section className="flex flex-col gap-2" aria-label="Alertes d'analyse à voir">
@@ -115,6 +128,13 @@ export default async function HomePage({
             <span className="text-sm font-normal">En fin de service, tout d&apos;un coup</span>
           </Link>
         </section>
+      )}
+
+      {canAllocate(user) && (
+        <Link href="/repartition" className="btn-tile">
+          Répartition des barquettes
+          <span className="text-sm font-normal">Personnel, ventes, Linkee, poubelle</span>
+        </Link>
       )}
 
       <Link href="/historique" className="btn-secondary flex items-center justify-center">

@@ -31,6 +31,7 @@ const ROLES = [
   { code: "resp_production", label: "Responsable de production" },
   { code: "admin", label: "Administrateur" },
   { code: "direction", label: "Direction" },
+  { code: "repartition", label: "Répartition des surplus" },
 ];
 
 /** Zones cochées par défaut à la création (comme le serveur, décision du 19/11/2026). */

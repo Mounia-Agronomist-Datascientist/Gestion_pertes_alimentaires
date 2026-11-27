@@ -344,6 +344,13 @@
       "when": 1795774192545,
       "tag": "0048_destination_en_attente",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795781834166,
+      "tag": "0049_repartition_barquettes",
+      "breakpoints": true
     }
   ]
 }

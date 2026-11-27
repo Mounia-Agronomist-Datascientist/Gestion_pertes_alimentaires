@@ -232,3 +232,24 @@ test("salle des cartons : une perte de barquettes répartie entre deux causes et
   await page.goto("/historique");
   await expect(page.getByRole("link", { name: new RegExp(product) })).toHaveCount(2);
 });
+
+test("la répartition des barquettes en attente : saisie du personnel et d'une vente Too Good To Go", async ({
+  page,
+}) => {
+  await login(page, "admin");
+  await page.getByRole("link", { name: /Répartition des barquettes/ }).click();
+  await expect(page.getByRole("heading", { name: "Répartition des barquettes" })).toBeVisible();
+  await page.getByRole("button", { name: /^Personnel/ }).click();
+  await page.getByLabel("Nombre de barquettes").fill("12");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Barquettes du personnel notées.")).toBeVisible();
+  await page.getByRole("button", { name: /^Vente Too Good To Go/ }).click();
+  await page.getByLabel("Barquettes vendues").fill("6");
+  await page.getByLabel("Formule").fill("6P");
+  await page.getByLabel("CA TTC (€)").fill("24,99");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Vente Too Good To Go notée.")).toBeVisible();
+  // Rien de déclaré en barquettes dans la base de test : plus de barquettes notées que d'attente, signalé.
+  await expect(page.getByText(/de plus notées? que/)).toBeVisible();
+  await expect(page.getByText("24,99 €")).toBeVisible();
+});

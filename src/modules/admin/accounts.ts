@@ -56,7 +56,7 @@ export const newAccountSchema = z
       .toLowerCase()
       .regex(/^[a-z0-9][a-z0-9-]{2,39}$/, "Identifiant : 3 à 40 caractères, lettres minuscules, chiffres et tirets"),
     displayName: z.string().trim().min(3, "Indiquez un intitulé (ex. « Responsable Réception »)").max(80),
-    roleCode: z.enum(["equipe", "resp_zone", "resp_production", "admin", "direction"]),
+    roleCode: z.enum(["equipe", "resp_zone", "resp_production", "admin", "direction", "repartition"]),
     teamId: z.uuid().nullable().optional(),
     zoneIds: z.array(z.uuid()).default([]),
   })

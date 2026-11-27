@@ -19,6 +19,10 @@ Stockée en base (`roles`, `permissions`, `role_permissions`), initialisée par 
 | Consulter le journal d'audit | — | — | ✅ (lecture) | ✅ | — |
 | Indicateurs économiques / environnementaux (Phases 3–5) | — | — | ✅ | ✅ | ✅ |
 
+**Rôle « Répartition des surplus » (27/11/2026)** : un seul droit, `surplus.allocate` (« Répartir les barquettes en
+attente »), partagé avec l'administration : page Répartition des barquettes, alerte de l'accueil, saisie et
+suppression de ses saisies (journalisées). Ni déclaration, ni historique, ni statistiques.
+
 **Zones d'un compte (décision du 19/11/2026)** : chaque compte a ses zones cochées (Administration → Comptes, table
 `user_zones`, au moins une). Saisie, historique, corrections et statistiques (y compris pour les profils qui comparent
 les équipes) sont limités à ces zones ; les autres zones restent visibles à la saisie, grisées. Par défaut : une équipe

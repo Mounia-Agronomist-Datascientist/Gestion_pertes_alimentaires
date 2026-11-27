@@ -123,6 +123,9 @@ export async function importSurplusAction(_prev: ImportActionState, formData: Fo
       saved.replaced
         ? `${saved.replaced} ligne${saved.replaced > 1 ? "s" : ""} déjà enregistrée${saved.replaced > 1 ? "s" : ""} sur la période remplacée${saved.replaced > 1 ? "s" : ""}`
         : null,
+      saved.ignored && saved.start
+        ? `${saved.ignored} ligne${saved.ignored > 1 ? "s" : ""} à partir du ${saved.start.split("-").reverse().join("/")} ignorée${saved.ignored > 1 ? "s" : ""} : saisies sur la page de répartition`
+        : null,
     ].filter(Boolean);
     return { message: `${SURPLUS_SOURCE_LABELS[parsed.data.source]} enregistré : ${details.join(" · ")}.` };
   } catch (e) {

@@ -82,7 +82,7 @@ export async function surplusDashboard(
   const [dates, weeks, anyFile] = await Promise.all([
     periodDates(db, period),
     anchor ? recentWeeks(db, anchor, 12) : Promise.resolve(null),
-    db.select({ id: s.surplusImports.id }).from(s.surplusImports).limit(1),
+    db.select({ id: s.surplusEntries.id }).from(s.surplusEntries).limit(1),
   ]);
   const facts = dates ? await loadSurplusFacts(db, dates.from, dates.to) : [];
   let series: SurplusWeek[] = [];

@@ -340,6 +340,7 @@ export const ROLES = [
   { code: "resp_production", label: "Responsable de production" },
   { code: "admin", label: "Administrateur" },
   { code: "direction", label: "Direction" },
+  { code: "repartition", label: "Répartition des surplus" },
 ] as const;
 
 export const PERMISSIONS = [
@@ -360,6 +361,7 @@ export const PERMISSIONS = [
   { code: "indicators.read", label: "Indicateurs économiques et environnementaux" },
   { code: "alerts.read.all", label: "Voir les alertes « rien de noté » de toutes les équipes" },
   { code: "alerts.resolve", label: "Lever une alerte « rien de noté » avec motif" },
+  { code: "surplus.allocate", label: "Répartir les barquettes en attente" },
 ] as const;
 
 type PermissionCode = (typeof PERMISSIONS)[number]["code"];
@@ -389,6 +391,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
   ],
   admin: PERMISSIONS.map((p) => p.code),
   direction: ["stats.global", "stats.compare_teams", "indicators.read"],
+  // Salle des cartons : répartit les barquettes « en attente de répartition » (décision du 27/11/2026).
+  repartition: ["surplus.allocate"],
 };
 
 /** Années de production pré-générées dans le calendrier. */

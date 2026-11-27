@@ -831,5 +831,29 @@ Zone « Produits finis (salle des cartons) » (Conditionnement), aux deux postes
 - **Barquette comptée d'office** : pour un plat de la semaine, la barquette, le film et l'étiquette (emballages par
   portion de l'administration) s'ajoutent toujours au coût, sans question. Le moule ou plat à gratin du tome reste
   demandé (R42).
-- À faire : la **page de répartition** des barquettes en attente pour le collègue, avec une alerte, pour remplacer
-  ses tableaux (Too Good To Go, ventes flash, Linkee, personnel) sans double comptage.
+- La suite (personnel, ventes, Linkee, poubelle) se note sur la page de répartition (R50).
+
+## R50 — Répartition des barquettes en attente (27/11/2026)
+
+- **Qui** : le rôle « Répartition des surplus » (droit « Répartir les barquettes en attente ») et l'administration.
+  Accueil : alerte « N barquettes en attente de répartition » et accès à la page **Répartition des barquettes**.
+- **Stock en attente** = barquettes déclarées en salle des cartons vers « En attente de répartition » (version en
+  vigueur, pertes non annulées), moins ce qui est noté sur la page. Une perte pesée ou estimée en kg n'est pas comptée
+  en barquettes : elle est montrée à part. Plus de barquettes notées que d'attente : signalé, jamais bloquant.
+- **Saisies**, comme les tableaux de l'entreprise (sans clients ni contacts) :
+  - **Personnel** : date, nombre ; **Jetées** : date, nombre, n° de poubelle des Alchimistes (facultatif) ;
+  - **Vente Too Good To Go** : barquettes proposées et vendues, formule, CA TTC ; **Versement Too Good To Go** : montant
+    reçu HT après commission (R18) ;
+  - **Vente flash** : code, formule, boxes vendues dont avec petit-déjeuner, CA TTC ; barquettes = boxes × nombre de
+    la formule (« 12P ») + 5 par box avec PDJ (R18) ;
+  - **Collecte Linkee** : plat, n° de lot, DLC, nombre, collecté ou non ; poids et coût d'après le lot, comme le fichier.
+  Une saisie se supprime (journal d'audit) ; une date future est refusée.
+- **Personnel d'office** : un jour de production terminé (calendrier de l'application) sans rien de noté pour le
+  personnel, **300 barquettes** au plus lui sont comptées, dans la limite de ce qui reste en attente ce jour-là ;
+  affiché « compté d'office » dans le journal.
+- **Fin des fichiers** : la page remplace les fichiers Too Good To Go, ventes flash et Linkee. À partir de sa première
+  saisie (date de démarrage), un fichier déposé n'importe que les jours d'avant (les autres lignes sont ignorées et
+  signalées) et ne remplace jamais une saisie de la page. Ventes et collectes saisies alimentent les mêmes
+  statistiques (Valorisation, registre des dons) que les fichiers. Personnel et barquettes jetées : sur la page
+  seulement pour l'instant.
+
