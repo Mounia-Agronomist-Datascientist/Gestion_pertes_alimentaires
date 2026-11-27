@@ -173,7 +173,7 @@ export const CAUSES: readonly CauseSeed[] = [
   // Référentiel des pertes, étape 2 (décision du 23/11/2026)
   { code: "STO_NUISIBLES", name: "7. Nuisibles", description: "Insectes, rongeurs", zones: ["STOCKAGE"] },
   { code: "STO_MANUTENTION", name: "8. Chute / écrasement en manutention", zones: ["STOCKAGE"] },
-  { code: "PANNE_EQUIPEMENT", name: "Panne d'équipement", zones: ["CONDITIONNEMENT"] },
+  { code: "PANNE_EQUIPEMENT", name: "Panne d'équipement", zones: ["CONDITIONNEMENT"], subzones: ["CON_AUTRES"] },
   { code: "REC_CORPS_ETRANGER", name: "4. Corps étranger / contamination", zones: ["RECEPTION"] },
   // Retours du futur utilisateur (décision du 23/11/2026, migration 0037)
   {
@@ -193,6 +193,7 @@ export const CAUSES: readonly CauseSeed[] = [
     name: "Réglage / démarrage de la ligne",
     description: "Barquettes perdues au réglage ou au démarrage",
     zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_AUTRES"],
   },
 
   {
@@ -200,28 +201,36 @@ export const CAUSES: readonly CauseSeed[] = [
     name: "Non-conformité qualité",
     description: "Ex. : panna cotta qui ne fige pas",
     zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_AUTRES"],
   },
 
   // Conditionnement (réponses du 06/11/2026 + §9.4 du cahier des charges)
-  { code: "CON_SURPRODUCTION", name: "Surplus de production", zones: ["CONDITIONNEMENT"] },
+  { code: "CON_SURPRODUCTION", name: "Surplus de production", zones: ["CONDITIONNEMENT"], subzones: ["CON_AUTRES"] },
   {
     code: "CON_CHUTE",
     name: "Chute de produit",
     description: "Barquette ou produit tombé",
     zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_AUTRES"],
   },
-  { code: "CON_DOSEUSE", name: "Pertes liées à la doseuse", zones: ["CONDITIONNEMENT"] },
-  { code: "CON_SCELLAGE", name: "Défaut de scellage", zones: ["CONDITIONNEMENT"] },
-  { code: "CON_TEST_OXYGENE", name: "Barquettes de test d'oxygène", zones: ["CONDITIONNEMENT"] },
-  { code: "CON_ETIQUETAGE", name: "Erreur d'étiquetage", zones: ["CONDITIONNEMENT"] },
-  { code: "CON_POIDS", name: "Poids non conforme", zones: ["CONDITIONNEMENT"] },
-  { code: "CON_ASPECT", name: "Défaut d'aspect", zones: ["CONDITIONNEMENT"] },
-  { code: "CON_BARQUETTE_ABIMEE", name: "Barquette abîmée", zones: ["CONDITIONNEMENT"] },
-  { code: "CON_ERREUR_PRODUCTION", name: "Erreur de production", zones: ["CONDITIONNEMENT"] },
+  { code: "CON_DOSEUSE", name: "Pertes liées à la doseuse", zones: ["CONDITIONNEMENT"], subzones: ["CON_AUTRES"] },
+  { code: "CON_SCELLAGE", name: "Défaut de scellage", zones: ["CONDITIONNEMENT"], subzones: ["CON_AUTRES"] },
+  {
+    code: "CON_TEST_OXYGENE",
+    name: "Barquettes de test d'oxygène",
+    zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_AUTRES"],
+  },
+  { code: "CON_ETIQUETAGE", name: "Erreur d'étiquetage", zones: ["CONDITIONNEMENT"], subzones: ["CON_AUTRES"] },
+  { code: "CON_POIDS", name: "Poids non conforme", zones: ["CONDITIONNEMENT"], subzones: ["CON_AUTRES"] },
+  { code: "CON_ASPECT", name: "Défaut d'aspect", zones: ["CONDITIONNEMENT"], subzones: ["CON_AUTRES"] },
+  { code: "CON_BARQUETTE_ABIMEE", name: "Barquette abîmée", zones: ["CONDITIONNEMENT"], subzones: ["CON_AUTRES"] },
+  { code: "CON_ERREUR_PRODUCTION", name: "Erreur de production", zones: ["CONDITIONNEMENT"], subzones: ["CON_AUTRES"] },
   {
     code: "CON_PERSONNEL_NON_CONSOMME",
     name: "Barquette conforme remise au personnel, non consommée puis jetée",
     zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_AUTRES"],
   },
 
   // Conditionnement et Plonge
@@ -230,7 +239,54 @@ export const CAUSES: readonly CauseSeed[] = [
     name: "Fond de gastro",
     description: "À la plonge, il ne doit normalement plus rester grand-chose à jeter",
     zones: ["CONDITIONNEMENT", "PLONGE"],
+    subzones: ["CON_AUTRES", "PLO_LAVAGE"],
   },
+
+  // Salle des cartons, poste « Barquettes jetées » (décision du 27/11/2026, migration 0048) ; « 8. Autre » est la
+  // cause « Autres causes ». Les causes ci-dessus du Conditionnement ne restent qu'au poste des encas.
+  {
+    code: "CON_TESTS",
+    name: "1. Tests",
+    description: "Test d'oxygène, de scellage ou de température",
+    zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_BARQUETTES"],
+  },
+  {
+    code: "CON_NC_SCELLAGE",
+    name: "2. Non-conformité SCELLAGE",
+    description: "Barquette mal scellée, aliment dans le scellage",
+    zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_BARQUETTES"],
+  },
+  {
+    code: "CON_NC_POIDS",
+    name: "3. Non-conformité POIDS",
+    description: "Poids inférieur ou supérieur au poids théorique",
+    zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_BARQUETTES"],
+  },
+  {
+    code: "CON_NC_CUISSON",
+    name: "4. Non-conformité CUISSON",
+    description: "Trop ou pas assez cuit",
+    zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_BARQUETTES"],
+  },
+  {
+    code: "CON_NC_INGREDIENT",
+    name: "5. Non-conformité INGRÉDIENT",
+    description: "Changement de référence, allergène, etc.",
+    zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_BARQUETTES"],
+  },
+  {
+    code: "CON_INTEGRITE",
+    name: "6. Intégrité de la barquette",
+    description: "Barquette écrasée, cornée, abîmée…",
+    zones: ["CONDITIONNEMENT"],
+    subzones: ["CON_BARQUETTES"],
+  },
+  { code: "CON_SALE", name: "7. Barquette sale", zones: ["CONDITIONNEMENT"], subzones: ["CON_BARQUETTES"] },
 ];
 
 export const DESTINATIONS = [
@@ -242,6 +298,12 @@ export const DESTINATIONS = [
     binNumberMode: "facultatif",
   },
   { code: "ORDURES", name: "Ordures ménagères", kind: "destruction", financialRecovery: false },
+  {
+    code: "EN_ATTENTE",
+    name: "En attente de répartition",
+    kind: "attente",
+    financialRecovery: false,
+  },
   { code: "PERSONNEL", name: "Personnel", kind: "personnel", financialRecovery: false },
   { code: "DON", name: "Association / don", kind: "don", financialRecovery: false },
   { code: "LINKEE", name: "Linkee", kind: "don", financialRecovery: false, declarable: false },

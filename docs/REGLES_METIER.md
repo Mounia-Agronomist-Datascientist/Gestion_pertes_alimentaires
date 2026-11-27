@@ -723,7 +723,8 @@ Zone « Produits finis (salle des cartons) » (Conditionnement), aux deux postes
        plats à gratin que le tome cite pour cette recette (directement ou par une sous-recette « Plat à gratin… »),
        chacun avec son coût par portion, à cocher, ou « Aucun moule jeté » ; **si le tome n'en cite aucun, rien n'est
        proposé** ;
-    2. « Était-elle en barquette (barquette filmée avec étiquette) ? » — posée pour **toutes les recettes** (plats et
+    2. « Était-elle en barquette (barquette filmée avec étiquette) ? » — en salle blanche seulement depuis le
+       27/11/2026 : en salle des cartons, la barquette est comptée d'office (R49) ; posée pour **toutes les recettes** (plats et
        petits-déjeuners), avec ou sans moule ; oui : coût de la barquette, du film et de l'étiquette par portion, les
        **emballages par portion** réglés par l'administration (Administration → Emballages et consommables), aux prix
        en vigueur à la date de la perte ; une recette peut avoir à la fois un moule et une barquette ;
@@ -810,3 +811,25 @@ Zone « Produits finis (salle des cartons) » (Conditionnement), aux deux postes
 - Une saisie à la main reste une saisie « hors liste » : l'administration la chiffre, la rattache à un article ou crée
   l'article (Administration → Produits). Rien ne change pour le calcul.
 
+## R49 — Salle des cartons, poste « Barquettes jetées » : causes, destinations et barquette (27/11/2026)
+
+- **Causes** (numérotées, dans cet ordre) : 1. Tests (test d'oxygène, de scellage ou de température) ; 2.
+  Non-conformité SCELLAGE (barquette mal scellée, aliment dans le scellage) ; 3. Non-conformité POIDS (poids inférieur
+  ou supérieur au poids théorique) ; 4. Non-conformité CUISSON (trop ou pas assez cuit) ; 5. Non-conformité INGRÉDIENT
+  (changement de référence, allergène, etc.) ; 6. Intégrité de la barquette (écrasée, cornée, abîmée…) ; 7. Barquette
+  sale ; 8. Autre (la cause « Autres causes », commentaire obligatoire). Classement proposé (R34), à valider dans
+  Administration → Causes.
+- Les 15 anciennes causes du Conditionnement ne sont plus proposées à ce poste ; elles restent au poste **« Encas
+  jetés »**, à retravailler plus tard. Les pertes déjà enregistrées gardent leur cause (migration 0048).
+- **Deux destinations seulement** : la poubelle des Alchimistes (n° de poubelle comme ailleurs) ou **« En attente de
+  répartition »** (nouvelle destination, type « attente », proposée nulle part ailleurs) : barquettes mises de côté
+  qu'un collègue répartit ensuite entre le personnel, la vente flash, Linkee, Too Good To Go ou la poubelle.
+- **Répartition** : après la quantité, chaque cause a deux cases (Alchimistes, En attente). La somme doit faire
+  exactement la quantité perdue. Chaque cause remplie devient **une perte à part** (même produit, même jour, même
+  lieu), avec sa quantité et ses destinations ; les statistiques par cause et par destination restent justes. Une
+  correction ou une ligne de série garde une seule cause.
+- **Barquette comptée d'office** : pour un plat de la semaine, la barquette, le film et l'étiquette (emballages par
+  portion de l'administration) s'ajoutent toujours au coût, sans question. Le moule ou plat à gratin du tome reste
+  demandé (R42).
+- À faire : la **page de répartition** des barquettes en attente pour le collègue, avec une alerte, pour remplacer
+  ses tableaux (Too Good To Go, ventes flash, Linkee, personnel) sans double comptage.

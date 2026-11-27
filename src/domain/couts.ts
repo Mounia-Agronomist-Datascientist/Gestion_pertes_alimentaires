@@ -76,12 +76,19 @@ export const COST_METHOD = "melba-semaine+emballages-v2";
 /** Postes où l'on demande si le moule et la barquette sont jetés : salle blanche, puis salle des cartons. */
 const PACKAGING_SUBZONE_CODES: readonly string[] = ["CUI_SALLE_BLANCHE"];
 const PACKAGING_ZONE_CODES: readonly string[] = ["CONDITIONNEMENT"];
+/** Zones où la barquette est toujours comptée avec un plat jeté (salle des cartons). */
+const TRAY_ALWAYS_ZONE_CODES: readonly string[] = ["CONDITIONNEMENT"];
 
 export interface PackagingQuestions {
   /** Moules et plats à gratin du plat (tome) proposés : « jeté avec le plat ? » ; vide si le plat n'en a pas. */
   moulds: DishMould[];
   /** « Le plat était-il en barquette ? » : plat entier. */
   tray: boolean;
+  /**
+   * Salle des cartons (décision du 27/11/2026) : un plat jeté y est toujours en barquette ; la barquette, le film et
+   * l'étiquette sont comptés d'office, sans question.
+   */
+  trayAutomatic: boolean;
 }
 export interface DiscardedPackaging {
   /** Libellés des moules jetés avec le plat ([] : aucun) ; null ou absent : pas encore répondu. */
@@ -100,8 +107,16 @@ export function packagingQuestionsFor(
   const inScope =
     dish.wholeDish &&
     (PACKAGING_ZONE_CODES.includes(place.zoneCode) || PACKAGING_SUBZONE_CODES.includes(place.subzoneCode ?? ""));
-  return { moulds: inScope ? [...(dish.moulds ?? [])] : [], tray: inScope };
+  return {
+    moulds: inScope ? [...(dish.moulds ?? [])] : [],
+    tray: inScope,
+    trayAutomatic: inScope && TRAY_ALWAYS_ZONE_CODES.includes(place.zoneCode),
+  };
 }
+
+/** La barquette est-elle jetée avec le plat (réponse donnée, ou d'office en salle des cartons) ? */
+export const trayDiscarded = (q: PackagingQuestions, a: DiscardedPackaging | null | undefined) =>
+  q.tray && (q.trayAutomatic || !!a?.tray);
 
 export const asksPackaging = (q: PackagingQuestions) => q.moulds.length > 0 || q.tray;
 
@@ -110,7 +125,7 @@ export function missingPackagingAnswer(q: PackagingQuestions, a: DiscardedPackag
   if (q.moulds.length && a?.moulds == null) return "Indiquez si le moule ou le plat à gratin est jeté avec le plat";
   if (a?.moulds?.some((m) => !q.moulds.some((x) => x.label === m)))
     return "Moule inconnu pour ce plat : choisissez-le dans la liste";
-  if (q.tray && a?.tray == null) return "Indiquez si la recette était en barquette";
+  if (q.tray && !q.trayAutomatic && a?.tray == null) return "Indiquez si la recette était en barquette";
   return null;
 }
 
@@ -125,7 +140,7 @@ export function discardedPackagingPerPortion(
 ): number | null {
   if (!asksPackaging(q)) return null;
   const moulds = q.moulds.filter((m) => a?.moulds?.includes(m.label)).reduce((sum, m) => sum + m.eur, 0);
-  const total = moulds + (q.tray && a?.tray ? (trayEur ?? 0) : 0);
+  const total = moulds + (trayDiscarded(q, a) ? (trayEur ?? 0) : 0);
   return Math.round(total * 100_000) / 100_000;
 }
 

@@ -206,6 +206,8 @@ export const destinationKindEnum = pgEnum("destination_kind", [
   "reutilisation",
   "retour_fournisseur",
   "autre",
+  /** Barquettes mises de côté en salle des cartons, réparties ensuite par un collègue (décision du 27/11/2026). */
+  "attente",
 ]);
 
 /** N° de poubelle à noter à chaque perte (Les Alchimistes) : non demandé, facultatif ou obligatoire. */

@@ -13,12 +13,14 @@ import {
   missingPackagingAnswer,
   type PackagingQuestions,
   packagingQuestionsFor,
+  trayDiscarded,
   type UnitCost,
 } from "@/domain/couts";
 import { checkDestinationSplit } from "@/domain/destinations";
 import { commentRequiredFor, destinationAllowedIn } from "@/domain/devenirs";
 import { CARTONS_SNACK_SUBZONE, CARTONS_TRAY_SUBZONE, snackAllowedIn } from "@/domain/encas";
 import { lotsAllowedIn } from "@/domain/lots";
+import { type CauseGrid, causeLinesOf, destinationTotals, gridOf } from "@/domain/repartition-causes";
 import { zoneNameWithoutNumber } from "@/domain/nom-zone";
 import { CATALOG_ENTRY_ZONE_CODES, type FreePrice, freeCategoriesFor, freeUnitCost } from "@/domain/produit-absent";
 import { kgPriceFallback, materialsForPlace } from "@/domain/matieres";
@@ -57,9 +59,11 @@ import {
   proposeCauseAction,
   sameDayLossesAction,
   submitCorrection,
+  submitBatch,
   submitDeclaration,
   type SubmitResult,
 } from "./actions";
+import { CauseSplitStep } from "./cause-split-step";
 import { type LotLineText, LotsStep, lotsPayload, lotsSummary, type WizardPhoto } from "./lots-step";
 
 type Step = "zone" | "subzone" | "team" | "product" | "quantity" | "lots" | "cause" | "destination" | "recap" | "done";
@@ -215,6 +219,11 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
   const [destinationLines, setDestinationLines] = useState<{ destinationId: string; quantity: string }[]>(
     init?.destinationLines ?? [],
   );
+  /** Salle des cartons, barquettes : quantités par cause et par destination (décision du 27/11/2026). */
+  const [causeGrid, setCauseGrid] = useState<CauseGrid>(() => gridOf(init?.causeId, init?.destinationLines));
+  /** Pertes enregistrées d'un coup, une par cause ; identifiants d'appareil gardés si l'envoi est refait. */
+  const [splitSaved, setSplitSaved] = useState<number | null>(null);
+  const [splitEntries, setSplitEntries] = useState<{ clientId: string; enteredAt: string }[] | null>(null);
   const [justification, setJustification] = useState(init?.justification ?? "");
   const [recoveredAmounts, setRecoveredAmounts] = useState<Record<string, string>>(init?.recoveredAmounts ?? {});
   const [binNumbers, setBinNumbers] = useState<Record<string, string>>(init?.binNumbers ?? {});
@@ -259,6 +268,8 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
   const needsTeam = subzone?.teamMode === "equipe" && !userTeam;
   const team = options.teams.find((t) => t.id === teamId) ?? null;
   const isConsumable = !!product && isNonFoodCategory(product.category);
+  // Poste « Barquettes jetées » : causes et destinations réparties ensemble, sans étape « Destination » à part.
+  const causeSplit = subzone?.code === CARTONS_TRAY_SUBZONE;
 
   const steps: Step[] = [
     "zone",
@@ -268,7 +279,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
     "quantity",
     ...(zone && lotsAllowedIn(zone.code) ? (["lots"] as const) : []),
     "cause",
-    "destination",
+    ...(causeSplit ? [] : (["destination"] as const)),
     "recap",
   ];
   const stepIndex = steps.indexOf(step);
@@ -505,8 +516,35 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
   // Devenirs de la zone (décision du 19/11/2026) ; une correction garde ceux déjà sur la perte.
   const keptDestinationIds = init?.destinationLines?.map((l) => l.destinationId) ?? [];
   const zoneDestinations = options.destinations.filter(
-    (d) => destinationAllowedIn(d.kind, zone?.code ?? "") || keptDestinationIds.includes(d.id),
+    (d) =>
+      destinationAllowedIn(d, { zoneCode: zone?.code ?? "", subzoneCode: subzone?.code ?? null }) ||
+      keptDestinationIds.includes(d.id),
   );
+  const causeLines = causeSplit
+    ? causeLinesOf(
+        causeGrid,
+        causes.map((c) => c.id),
+      )
+    : [];
+  const multiCause = causeLines.length > 1;
+  const causeLabel = (id: string) => {
+    const c = options.causes.find((x) => x.id === id);
+    return causeSplit && c?.isOther ? "8. Autre" : (c?.name ?? "");
+  };
+  const destinationName = (id: string) => options.destinations.find((d) => d.id === id)?.name ?? "";
+
+  /** Fin de la répartition par cause : la première cause et le total par destination servent au récapitulatif. */
+  function confirmCauseSplit() {
+    const first = causeLines[0];
+    if (!first) return;
+    setCauseId(first.causeId);
+    const totals = destinationTotals(causeLines);
+    setDestinationLines(totals.map((d) => ({ destinationId: d.destinationId, quantity: String(d.quantity) })));
+    setSplitMode(totals.length > 1);
+    setJustification("");
+    setStep("recap");
+  }
+
   const commentNeeded = commentRequiredFor(
     destinationLines
       .filter((l) => l.quantity)
@@ -534,6 +572,9 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
     setGastroCounts({});
     setSupportId(null);
     setCauseId(null);
+    setCauseGrid({});
+    setSplitSaved(null);
+    setSplitEntries(null);
     setSplitMode(false);
     setDestinationLines([]);
     setJustification("");
@@ -649,6 +690,52 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
           }
         : {}),
     };
+    if (multiCause) {
+      if (correction || batch) return;
+      const payloads = causeLines.map((l, i) =>
+        stamp({
+          ...payload,
+          ...(splitEntries?.length === causeLines.length ? splitEntries[i] : {}),
+          causeId: l.causeId,
+          quantity: l.total,
+          destinations: l.destinations.map((d) => ({
+            destinationId: d.destinationId,
+            quantity: d.quantity,
+            recoveredAmountEur: null,
+            binNumber: needsBin(d.destinationId) ? binOf(d.destinationId).trim() || null : null,
+          })),
+          destinationGapJustification: null,
+        }),
+      );
+      setSplitEntries(payloads.map((p) => ({ clientId: p.clientId, enteredAt: p.enteredAt })));
+      startTransition(async () => {
+        const keep = async () => {
+          await offlineQueue.enqueue({
+            id: payloads[0]!.clientId,
+            kind: "serie",
+            payloads,
+            summary: [netLabel, product?.name, `${payloads.length} causes`].filter(Boolean).join(" — "),
+            enteredAt: payloads[0]!.enteredAt,
+          });
+          offlineQueue.markOffline();
+          setQueued(true);
+          setStep("done");
+        };
+        if (!navigator.onLine) return keep();
+        let r: Awaited<ReturnType<typeof submitBatch>>;
+        try {
+          r = await submitBatch(payloads);
+        } catch (e) {
+          if (isNetworkError(e)) return keep();
+          throw e;
+        }
+        if (r.ok) {
+          setSplitSaved(r.count);
+          setStep("done");
+        } else setResult({ ok: false, error: r.error });
+      });
+      return;
+    }
     if (batch) {
       batch.onAdd({
         payload,
@@ -774,6 +861,44 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
         </button>
         <Link href="/declarer/en-attente" className="text-center text-slate-600 underline">
           Voir les pertes en attente
+        </Link>
+      </div>
+    );
+  }
+
+  if (step === "done" && splitSaved) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div
+          role="status"
+          className="flex flex-col items-center gap-2 rounded-2xl bg-emerald-50 p-6 text-center text-emerald-900"
+        >
+          <span
+            aria-hidden
+            className="flex size-16 items-center justify-center rounded-full bg-emerald-600 text-4xl text-white"
+          >
+            ✓
+          </span>
+          <p className="text-xl font-semibold">{splitSaved} pertes enregistrées (une par cause)</p>
+          <p>
+            {netLabel} — {product?.name}
+          </p>
+          <ul className="text-sm">
+            {causeLines.map((l) => (
+              <li key={l.causeId}>
+                {causeLabel(l.causeId)} : {fmt(l.total)} {unitLabel(net?.unitCode ?? "")}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => resetForNext(true)}>
+          Nouvelle perte — même endroit
+        </button>
+        <button type="button" className="btn-secondary" onClick={() => resetForNext(false)}>
+          Nouvelle perte — autre endroit
+        </button>
+        <Link href="/" className="text-center text-slate-600 underline">
+          Terminer
         </Link>
       </div>
     );
@@ -1213,7 +1338,32 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
         />
       )}
 
-      {step === "cause" && (
+      {step === "cause" && causeSplit && net && (
+        <Section title={`Pourquoi, et où partent les ${netLabel} ?`}>
+          <CauseSplitStep
+            causes={causes}
+            destinations={zoneDestinations}
+            grid={causeGrid}
+            onChange={setCauseGrid}
+            total={net.quantity}
+            totalLabel={netLabel}
+            unit={unitLabel(net.unitCode)}
+            comment={comment}
+            onCommentChange={setComment}
+            singleCauseOnly={
+              correction
+                ? "Une correction garde une seule cause : enregistrez les autres dans une nouvelle perte."
+                : batch
+                  ? "En série, une seule cause par ligne : ajoutez une ligne par cause."
+                  : null
+            }
+            onContinue={confirmCauseSplit}
+          />
+          {zone && <ProposeCause zoneId={zone.id} zoneName={zone.name} />}
+        </Section>
+      )}
+
+      {step === "cause" && !causeSplit && (
         <Section title="Pourquoi ?">
           <div className="flex flex-col gap-2">
             {causes.map((c) => (
@@ -1384,7 +1534,10 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
               {asksPackaging(packagingQuestions) && (
                 <span className="block text-sm text-slate-500">
                   Emballages jetés :{" "}
-                  {[...(discarded.moulds ?? []), ...(discarded.tray ? ["barquette"] : [])].join(", ") || "aucun"}
+                  {[
+                    ...(discarded.moulds ?? []),
+                    ...(trayDiscarded(packagingQuestions, discarded) ? ["barquette"] : []),
+                  ].join(", ") || "aucun"}
                 </span>
               )}
               {useTare &&
@@ -1457,9 +1610,27 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
                 <span />
               </>
             )}
-            <dt className="text-slate-500">Cause</dt>
-            <dd>{options.causes.find((c) => c.id === causeId)?.name}</dd>
-            <EditLink onClick={() => setStep("cause")} />
+            {multiCause ? (
+              <>
+                <dt className="text-slate-500">Causes</dt>
+                <dd>
+                  {causeLines.map((l) => (
+                    <span key={l.causeId} className="block">
+                      {causeLabel(l.causeId)} : {fmt(l.total)} →{" "}
+                      {l.destinations.map((d) => `${destinationName(d.destinationId)} ${fmt(d.quantity)}`).join(", ")}
+                    </span>
+                  ))}
+                  <span className="block text-sm text-slate-500">Enregistrées comme {causeLines.length} pertes.</span>
+                </dd>
+                <EditLink onClick={() => setStep("cause")} />
+              </>
+            ) : (
+              <>
+                <dt className="text-slate-500">Cause</dt>
+                <dd>{causeId ? causeLabel(causeId) : ""}</dd>
+                <EditLink onClick={() => setStep("cause")} />
+              </>
+            )}
             <dt className="text-slate-500">Destination</dt>
             <dd>
               {destinationLines
@@ -1471,7 +1642,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
                 )
                 .join(" ; ")}
             </dd>
-            <EditLink onClick={() => setStep("destination")} />
+            <EditLink onClick={() => setStep(causeSplit ? "cause" : "destination")} />
             {saleLines.map((l) => (
               <div key={l.destinationId} className="col-span-3">
                 <label className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 p-3">
@@ -1654,9 +1825,11 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
                   ? batch.editing
                     ? "Mettre à jour la ligne"
                     : "Ajouter à la liste"
-                  : sameDay.length > 0
-                    ? "Valider quand même"
-                    : "Valider la perte"}
+                  : multiCause
+                    ? `Valider les ${causeLines.length} pertes`
+                    : sameDay.length > 0
+                      ? "Valider quand même"
+                      : "Valider la perte"}
           </button>
         </Section>
       )}
@@ -2661,17 +2834,26 @@ function PackagingStep({
           </TileGrid>
         </fieldset>
       )}
-      {questions.tray && (
-        <YesNo
-          legend="Était-elle en barquette (barquette filmée avec étiquette) ?"
-          hint={
-            trayPerPortionEur
-              ? `Barquette, film et étiquette : ${fmtEuro(trayPerPortionEur)} par portion`
-              : "Coût de la barquette pas encore renseigné (Administration → Emballages et consommables)"
-          }
-          value={answers.tray ?? null}
-          onChange={(v) => onChange({ ...answers, tray: v })}
-        />
+      {questions.trayAutomatic ? (
+        <p className="rounded-xl bg-slate-50 p-3 text-sm">
+          <strong>Barquette, film et étiquette comptés d&apos;office</strong> (salle des cartons) :{" "}
+          {trayPerPortionEur
+            ? `${fmtEuro(trayPerPortionEur)} par portion`
+            : "coût pas encore renseigné (Administration → Emballages et consommables)"}
+        </p>
+      ) : (
+        questions.tray && (
+          <YesNo
+            legend="Était-elle en barquette (barquette filmée avec étiquette) ?"
+            hint={
+              trayPerPortionEur
+                ? `Barquette, film et étiquette : ${fmtEuro(trayPerPortionEur)} par portion`
+                : "Coût de la barquette pas encore renseigné (Administration → Emballages et consommables)"
+            }
+            value={answers.tray ?? null}
+            onChange={(v) => onChange({ ...answers, tray: v })}
+          />
+        )
       )}
       <p className="text-sm text-slate-600">
         Emballages par portion : <strong>{fmtEuro(perPortion)}</strong>

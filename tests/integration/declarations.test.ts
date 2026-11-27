@@ -128,8 +128,8 @@ describe("déclaration de perte", () => {
           method: "comptage",
           quantity: 10,
           unitCode: "barquette",
-          causeId: ref("cause:CON_SCELLAGE"),
-          destinations: [{ destinationId: ref("dest:ORDURES"), quantity: 10 }],
+          causeId: ref("cause:CON_NC_SCELLAGE"),
+          destinations: [{ destinationId: ref("dest:ALCHIMISTES"), quantity: 10 }],
         }),
         NOW,
       );
@@ -258,10 +258,10 @@ describe("déclaration de perte", () => {
           method: "comptage",
           quantity: 12,
           unitCode: "barquette",
-          causeId: ref("cause:CON_POIDS"),
+          causeId: ref("cause:CON_NC_POIDS"),
           destinations: [
-            { destinationId: ref("dest:PERSONNEL"), quantity: 8 },
-            { destinationId: ref("dest:ORDURES"), quantity: 4 },
+            { destinationId: ref("dest:EN_ATTENTE"), quantity: 8 },
+            { destinationId: ref("dest:ALCHIMISTES"), quantity: 4 },
           ],
         }),
         NOW,
@@ -368,8 +368,8 @@ describe("déclaration de perte", () => {
           method: "comptage",
           quantity: 30,
           unitCode: "piece",
-          causeId: ref("cause:CON_ETIQUETAGE"),
-          destinations: [{ destinationId: ref("dest:ORDURES"), quantity: 30 }],
+          causeId: ref("cause:CON_INTEGRITE"),
+          destinations: [{ destinationId: ref("dest:ALCHIMISTES"), quantity: 30 }],
         }),
         NOW,
       );
@@ -644,8 +644,8 @@ describe("déclaration de perte", () => {
         teamC,
         cuisine({
           subzoneId: ref("sz:CON_BARQUETTES"),
-          causeId: ref("cause:CON_SCELLAGE"),
-          destinations: [{ destinationId: ref("dest:ORDURES"), quantity: 4.2 }],
+          causeId: ref("cause:CON_NC_SCELLAGE"),
+          destinations: [{ destinationId: ref("dest:ALCHIMISTES"), quantity: 4.2 }],
         }),
         NOW,
       );
@@ -748,5 +748,56 @@ describe("déclaration groupée", () => {
 
   it("refuse une liste vide", async () => {
     await expect(createDeclarationBatch(t.db, teamC, [], NOW)).rejects.toThrow(/vide/);
+  });
+
+  it("salle des cartons : une perte répartie entre causes devient une perte par cause (27/11/2026)", async () => {
+    const admin = await loadAuthUser(
+      t.db,
+      await createAccount(t.db, {
+        login: "admin-cartons",
+        displayName: "admin-cartons",
+        roleCode: "admin",
+        password: PASSWORD,
+      }),
+    );
+    const tray = (causeCode: string, destinations: [string, number][]) => ({
+      occurredOn: "2026-11-12",
+      subzoneId: ref["sz:CON_BARQUETTES"],
+      product: { freeLabel: "Plat test", category: "recette" },
+      method: "pesee",
+      quantity: destinations.reduce((sum, [, q]) => sum + q, 0),
+      unitCode: "kg",
+      causeId: ref[`cause:${causeCode}`],
+      destinations: destinations.map(([code, quantity]) => ({ destinationId: ref[`dest:${code}`], quantity })),
+    });
+    const created = await createDeclarationBatch(
+      t.db,
+      admin,
+      [
+        tray("CON_TESTS", [["ALCHIMISTES", 0.6]]),
+        tray("CON_INTEGRITE", [
+          ["ALCHIMISTES", 0.9],
+          ["EN_ATTENTE", 0.6],
+        ]),
+      ],
+      NOW,
+    );
+    expect(created.map((d) => d.netQuantity)).toEqual([0.6, 1.5]);
+    // Seulement la poubelle des Alchimistes ou l'attente de répartition à ce poste ; l'attente nulle part ailleurs.
+    await expect(createDeclarationBatch(t.db, admin, [tray("CON_TESTS", [["ORDURES", 1]])], NOW)).rejects.toThrow(
+      /Ordures ménagères/,
+    );
+    await expect(
+      createDeclarationBatch(
+        t.db,
+        teamC,
+        [{ ...line(1), destinations: [{ destinationId: ref["dest:EN_ATTENTE"], quantity: 1 }] }],
+        NOW,
+      ),
+    ).rejects.toThrow(/En attente de répartition/);
+    // Les anciennes causes de la salle des cartons ne sont plus proposées au poste des barquettes.
+    await expect(
+      createDeclarationBatch(t.db, admin, [tray("CON_SCELLAGE", [["ALCHIMISTES", 1]])], NOW),
+    ).rejects.toThrow(/sous-zone/);
   });
 });

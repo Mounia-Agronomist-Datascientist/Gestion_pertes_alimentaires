@@ -84,6 +84,14 @@ export const PROPOSED_CAUSE_CLASSIFICATION: Record<string, [CauseFamily, Avoidab
   STO_FIN_PROD: ["surproduction", "evitable"],
   CON_TEST_OXYGENE: ["inherente", "inevitable"],
   FOND_GASTRO: ["inherente", "inevitable"],
+  // Salle des cartons, poste des barquettes (27/11/2026, migration 0048)
+  CON_TESTS: ["inherente", "inevitable"],
+  CON_NC_SCELLAGE: ["equipement_process", "evitable"],
+  CON_NC_POIDS: ["organisation", "evitable"],
+  CON_NC_CUISSON: ["equipement_process", "evitable"],
+  CON_NC_INGREDIENT: ["organisation", "evitable"],
+  CON_INTEGRITE: ["organisation", "evitable"],
+  CON_SALE: ["hygiene", "evitable"],
   AUTRES: ["autre", "a_evaluer"],
   // Étape 2 (décision du 23/11/2026, migration 0035)
   STO_NUISIBLES: ["hygiene", "evitable"],

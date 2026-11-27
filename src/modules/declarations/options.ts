@@ -189,6 +189,7 @@ export async function getDeclarationOptions(
     destinations: destinationRows.map((d) => ({
       id: d.id,
       name: d.name,
+      code: d.code,
       kind: d.kind,
       financialRecovery: d.financialRecovery,
       binNumberMode: d.binNumberMode,

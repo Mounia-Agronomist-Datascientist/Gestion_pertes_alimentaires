@@ -4,6 +4,7 @@ import {
   missingPackagingAnswer,
   mouldLinesOf,
   packagingQuestionsFor,
+  trayDiscarded,
   priceMoulds,
   sameArticleName,
 } from "@/domain/couts";
@@ -78,27 +79,42 @@ describe("moule et barquette jetés avec le plat (R42)", () => {
     expect(packagingQuestionsFor({ zoneCode: "CUISINE", subzoneCode: "CUI_CUISINE" }, dish)).toEqual({
       moulds: [],
       tray: false,
+      trayAutomatic: false,
     });
     expect(packagingQuestionsFor({ zoneCode: "CUISINE", subzoneCode: "CUI_SALLE_BLANCHE" }, dish)).toEqual({
       moulds,
       tray: true,
+      trayAutomatic: false,
     });
-    expect(packagingQuestionsFor({ zoneCode: "CONDITIONNEMENT", subzoneCode: "CON_BARQUETTES" }, dish).tray).toBe(true);
+    // Salle des cartons : barquette comptée d'office (décision du 27/11/2026), le moule reste demandé.
+    expect(packagingQuestionsFor({ zoneCode: "CONDITIONNEMENT", subzoneCode: "CON_BARQUETTES" }, dish)).toEqual({
+      moulds,
+      tray: true,
+      trayAutomatic: true,
+    });
     expect(
       packagingQuestionsFor(
         { zoneCode: "CONDITIONNEMENT", subzoneCode: "CON_BARQUETTES" },
         { ...dish, wholeDish: false },
       ),
-    ).toEqual({ moulds: [], tray: false });
+    ).toEqual({ moulds: [], tray: false, trayAutomatic: false });
   });
 
   it("réponses obligatoires ; total = moules choisis + barquette", () => {
-    const q = { moulds, tray: true };
+    const q = { moulds, tray: true, trayAutomatic: false };
     expect(missingPackagingAnswer(q, {})).toMatch(/moule/);
     expect(missingPackagingAnswer(q, { moulds: [] })).toMatch(/barquette/);
     expect(missingPackagingAnswer(q, { moulds: [], tray: false })).toBeNull();
     expect(discardedPackagingPerPortion(q, { moulds: [moulds[0]!.label], tray: true }, 0.15)).toBe(0.218);
     expect(discardedPackagingPerPortion(q, { moulds: [], tray: false }, 0.15)).toBe(0);
-    expect(discardedPackagingPerPortion({ moulds: [], tray: false }, {}, 0.15)).toBeNull();
+    expect(discardedPackagingPerPortion({ moulds: [], tray: false, trayAutomatic: false }, {}, 0.15)).toBeNull();
+  });
+
+  it("salle des cartons : barquette comptée sans réponse, même si « non » a été envoyé", () => {
+    const q = { moulds: [], tray: true, trayAutomatic: true };
+    expect(missingPackagingAnswer(q, {})).toBeNull();
+    expect(trayDiscarded(q, {})).toBe(true);
+    expect(trayDiscarded(q, { tray: false })).toBe(true);
+    expect(discardedPackagingPerPortion(q, {}, 0.15)).toBe(0.15);
   });
 });

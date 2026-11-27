@@ -28,7 +28,7 @@ describe("n° de lot, DLC et photos (règle R37)", () => {
     quantity: 50,
     unitCode: "kg",
     causeId: await id(s.causes, place[1]),
-    destinations: [{ destinationId: await id(s.destinations, "ORDURES"), quantity: 50 }],
+    destinations: [{ destinationId: await id(s.destinations, "ALCHIMISTES"), quantity: 50 }],
     ...extra,
   });
   const photosOf = async (declarationId: string) =>
@@ -90,7 +90,7 @@ describe("n° de lot, DLC et photos (règle R37)", () => {
             product: { freeLabel: "Barquettes", category: "produit_fini" },
             lots: [{ lotNumber: "X", dlc: null, quantity: 50 }],
           },
-          ["CON_BARQUETTES", "CON_SURPRODUCTION"],
+          ["CON_BARQUETTES", "CON_TESTS"],
         ),
         NOW,
       ),

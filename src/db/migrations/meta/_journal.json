@@ -337,6 +337,13 @@
       "when": 1795702552866,
       "tag": "0047_causes_reception_numerotees",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795774192545,
+      "tag": "0048_destination_en_attente",
+      "breakpoints": true
     }
   ]
 }

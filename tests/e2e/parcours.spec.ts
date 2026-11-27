@@ -195,3 +195,40 @@ test("l'administration ajoute, commente puis supprime un article ; les filtres s
   await expect(page.getByText(`Article « ${name} » supprimé.`)).toBeVisible();
   await expect(page.getByText("0 produit avec ces filtres")).toBeVisible();
 });
+
+test("salle des cartons : une perte de barquettes répartie entre deux causes et deux destinations", async ({
+  page,
+}) => {
+  await login(page, "admin");
+  const product = unique("Plat test");
+  await page.getByRole("link", { name: /Déclarer une perte/ }).click();
+  // Noms de la base de test : « 4. Conditionnement », « Conditionnement des barquettes ».
+  await page.getByRole("button", { name: /4\. (Conditionnement|Produits finis)/ }).click();
+  await page.getByRole("button", { name: /barquettes/i }).click();
+  await page.getByRole("button", { name: "Produit absent de la liste" }).click();
+  await page.getByLabel("Nom du produit").fill(product);
+  await page.getByRole("button", { name: "Recette", exact: true }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: /Pesée à la balance/ }).click();
+  await page.getByLabel("Quantité", { exact: true }).fill("3");
+  await page.getByRole("button", { name: "Continuer" }).click();
+
+  // Seulement la poubelle des Alchimistes et l'attente de répartition ; les nouvelles causes numérotées.
+  await expect(page.getByText("1. Tests", { exact: true })).toBeVisible();
+  await expect(page.getByText("8. Autre", { exact: true })).toBeVisible();
+  await expect(page.getByLabel(/Ordures ménagères/)).toHaveCount(0);
+  await page.getByLabel("1. Tests – Les Alchimistes – compost (kg)").fill("1");
+  await expect(page.getByText("Reste à répartir : 2 kg.")).toBeVisible();
+  await page.getByLabel("3. Non-conformité POIDS – En attente de répartition (kg)").fill("1,5");
+  await page.getByLabel("3. Non-conformité POIDS – Les Alchimistes – compost (kg)").fill("0,5");
+  await expect(page.getByText(/Répartition complète : 3 kg, 2 causes/)).toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+
+  await expect(page.getByRole("heading", { name: "Vérifier et valider" })).toBeVisible();
+  await expect(page.getByText("Enregistrées comme 2 pertes.")).toBeVisible();
+  await page.getByRole("button", { name: "Valider les 2 pertes" }).click();
+  await expect(page.getByText("2 pertes enregistrées (une par cause)")).toBeVisible();
+
+  await page.goto("/historique");
+  await expect(page.getByRole("link", { name: new RegExp(product) })).toHaveCount(2);
+});

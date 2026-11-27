@@ -34,7 +34,7 @@ describe("part dans les pertes : équipe de cuisine, responsable de zone", () =>
         quantity: kg,
         unitCode: "kg",
         causeId: await id(s.causes, cause),
-        destinations: [{ destinationId: await id(s.destinations, "ORDURES"), quantity: kg }],
+        destinations: [{ destinationId: await id(s.destinations, "ALCHIMISTES"), quantity: kg }],
       },
       NOW,
     );
@@ -53,7 +53,7 @@ describe("part dans les pertes : équipe de cuisine, responsable de zone", () =>
     await loss("CUI_CUISINE", "CUI_CHUTE_GASTRO", 10, await team("A"));
     await loss("CUI_CUISINE", "CUI_CHUTE_GASTRO", 30, await team("B"));
     await loss("STO_BOF", "STO_PEREMPTION", 40);
-    await loss("CON_BARQUETTES", "CON_ETIQUETAGE", 20);
+    await loss("CON_BARQUETTES", "CON_INTEGRITE", 20);
   });
 
   afterAll(async () => {

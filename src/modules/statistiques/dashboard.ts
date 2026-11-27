@@ -23,6 +23,7 @@ export const DESTINATION_KIND_STATS = [
   { kind: "personnel", label: "Repas du personnel" },
   { kind: "retour_fournisseur", label: "Retour fournisseur" },
   { kind: "autre", label: "Autre" },
+  { kind: "attente", label: "En attente de répartition" },
 ] as const;
 
 export async function generalDashboard(db: Db, user: AuthUser, period: Period, filters: StatsFilters) {

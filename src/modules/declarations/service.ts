@@ -12,6 +12,7 @@ import {
   lossCostBreakdown,
   missingPackagingAnswer,
   packagingQuestionsFor,
+  trayDiscarded,
 } from "@/domain/couts";
 import { commentRequiredFor, destinationAllowedIn } from "@/domain/devenirs";
 import { cleanSupplierName, supplierKey } from "@/domain/fournisseurs";
@@ -597,7 +598,10 @@ async function prepareDeclaration(
   for (const d of input.destinations) {
     const row = destinationRows.find((r) => r.id === d.destinationId);
     if (!row || !row.active) throw new DeclarationError("Destination inconnue ou désactivée");
-    if (!destinationAllowedIn(row.kind, place.zone.code) && !keptDestinationIds.includes(row.id))
+    if (
+      !destinationAllowedIn(row, { zoneCode: place.zone.code, subzoneCode: place.subzone.code }) &&
+      !keptDestinationIds.includes(row.id)
+    )
       throw new DeclarationError(`« ${row.name} » n'est pas proposée dans la zone ${place.zone.name}`);
     if (!row.declarable && !keptDestinationIds.includes(row.id)) {
       throw new DeclarationError(
@@ -679,7 +683,7 @@ async function prepareDeclaration(
     const missing = missingPackagingAnswer(questions, input.discarded);
     if (missing) throw new DeclarationError(missing);
     const packaging =
-      c.portionKind && questions.tray && input.discarded?.tray
+      c.portionKind && trayDiscarded(questions, input.discarded)
         ? await portionPackagingCost(db, c.portionKind, input.occurredOn)
         : null;
     const packagingPerPortionEur = discardedPackagingPerPortion(
@@ -713,7 +717,7 @@ async function prepareDeclaration(
         discarded: asksPackaging(questions)
           ? {
               ...(questions.moulds.length ? { moulds: input.discarded?.moulds ?? [] } : {}),
-              ...(questions.tray ? { tray: !!input.discarded?.tray } : {}),
+              ...(questions.tray ? { tray: trayDiscarded(questions, input.discarded) } : {}),
             }
           : null,
         moulds: questions.moulds.filter((m) => input.discarded?.moulds?.includes(m.label)),

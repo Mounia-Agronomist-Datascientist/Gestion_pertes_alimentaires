@@ -62,7 +62,9 @@ describe("saisie à partir des produits de la semaine", () => {
       encasCartons: await id(t.db.select().from(s.subzones).where(eq(s.subzones.code, "CON_AUTRES"))),
       salleBlanche: await id(t.db.select().from(s.subzones).where(eq(s.subzones.code, "CUI_SALLE_BLANCHE"))),
       cause: await id(t.db.select().from(s.causes).where(eq(s.causes.code, "ERREUR_PREPARATION"))),
-      condCause: await id(t.db.select().from(s.causes).where(eq(s.causes.code, "CON_SCELLAGE"))),
+      condCause: await id(t.db.select().from(s.causes).where(eq(s.causes.code, "CON_NC_SCELLAGE"))),
+      // Poste des encas : anciennes causes du Conditionnement (décision du 27/11/2026).
+      snackCause: await id(t.db.select().from(s.causes).where(eq(s.causes.code, "CON_SCELLAGE"))),
       compost: await id(t.db.select().from(s.destinations).where(eq(s.destinations.code, "ALCHIMISTES"))),
     };
     catalog = await weekCatalogs(t.db, teamD, DAY);
@@ -213,7 +215,7 @@ describe("saisie à partir des produits de la semaine", () => {
     const r = await declare(
       admin,
       { weekItem: { kind: "plat", id: snack.id } },
-      { subzoneId: ref.encasCartons, causeId: ref.condCause, unitCode: "piece" },
+      { subzoneId: ref.encasCartons, causeId: ref.snackCause, unitCode: "piece" },
     );
     const [row] = await t.db.select().from(s.lossDeclarations).where(eq(s.lossDeclarations.id, r.id));
     expect(row).toMatchObject({ productCategory: "produit_externe", productCode: "EN02_EQ", teamId: null, netKg: 2.5 });
@@ -309,16 +311,17 @@ describe("saisie à partir des produits de la semaine", () => {
       await rowOf(await declare(admin, plat, { ...salleBlanche, discarded: { moulds: [], tray: false } })),
     ).toMatchObject({ packagingCostEur: 0, grossCostEur: 5.56 });
 
-    // Salle des cartons, en barquettes : mêmes questions.
-    await expect(
-      declare(admin, plat, {
-        ...four,
-        teamId: undefined,
-        subzoneId: ref.conditionnement,
-        causeId: ref.condCause,
-        unitCode: "barquette",
-      }),
-    ).rejects.toThrow(/moule ou le plat à gratin/);
+    // Salle des cartons, en barquettes : le moule reste demandé ; la barquette est comptée d'office (27/11/2026),
+    // même si « non » est envoyé.
+    const cartons = { ...four, teamId: undefined, subzoneId: ref.conditionnement, causeId: ref.condCause };
+    await expect(declare(admin, plat, { ...cartons, unitCode: "barquette" })).rejects.toThrow(
+      /moule ou le plat à gratin/,
+    );
+    const cartonsRow = await rowOf(
+      await declare(admin, plat, { ...cartons, unitCode: "barquette", discarded: { moulds: [], tray: false } }),
+    );
+    expect(cartonsRow).toMatchObject({ packagingCostEur: 0.6 }); // 4 × 0,15
+    expect(cartonsRow?.costDetails).toMatchObject({ discarded: { moulds: [], tray: true } });
 
     // Un sous-produit (sous-recette) n'a pas d'emballage ajouté.
     const sub = await declare(

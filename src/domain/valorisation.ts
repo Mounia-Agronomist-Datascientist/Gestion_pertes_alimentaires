@@ -16,7 +16,11 @@ import { roundQuantity } from "./nombres";
 
 export const RECOVERY_GROUPS = [
   { key: "avec_recette", label: "Avec recette", kinds: ["vente"] },
-  { key: "sans_recette", label: "Sans recette", kinds: ["destruction", "compost", "don", "personnel", "autre"] },
+  {
+    key: "sans_recette",
+    label: "Sans recette",
+    kinds: ["destruction", "compost", "don", "personnel", "autre", "attente"],
+  },
   {
     key: "a_part",
     label: "À part : réutilisation et retours fournisseurs",

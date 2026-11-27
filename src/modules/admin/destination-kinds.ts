@@ -8,6 +8,7 @@ export const DESTINATION_KINDS = [
   "reutilisation",
   "retour_fournisseur",
   "autre",
+  "attente",
 ] as const;
 export type DestinationKind = (typeof DESTINATION_KINDS)[number];
 
@@ -20,6 +21,7 @@ export const DESTINATION_KIND_LABELS: Record<DestinationKind, string> = {
   reutilisation: "Réutilisation",
   retour_fournisseur: "Retour fournisseur",
   autre: "Autre",
+  attente: "En attente de répartition",
 };
 
 /** N° de poubelle demandé à chaque perte (énumération `bin_number_mode`). */

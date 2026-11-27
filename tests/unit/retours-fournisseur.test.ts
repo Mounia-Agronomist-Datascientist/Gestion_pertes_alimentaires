@@ -72,11 +72,34 @@ describe("retours fournisseur hors du total perdu (décision du 19/11/2026)", ()
 
 describe("devenirs selon la zone", () => {
   it("retour fournisseur seulement en Réception ; pas de réutilisation en Réception", () => {
-    expect(destinationAllowedIn("retour_fournisseur", "RECEPTION")).toBe(true);
-    expect(destinationAllowedIn("retour_fournisseur", "STOCKAGE")).toBe(false);
-    expect(destinationAllowedIn("reutilisation", "RECEPTION")).toBe(false);
-    expect(destinationAllowedIn("reutilisation", "CUISINE")).toBe(true);
-    expect(destinationAllowedIn("compost", "RECEPTION")).toBe(true);
+    expect(
+      destinationAllowedIn({ kind: "retour_fournisseur", code: "X" }, { zoneCode: "RECEPTION", subzoneCode: null }),
+    ).toBe(true);
+    expect(
+      destinationAllowedIn({ kind: "retour_fournisseur", code: "X" }, { zoneCode: "STOCKAGE", subzoneCode: null }),
+    ).toBe(false);
+    expect(
+      destinationAllowedIn({ kind: "reutilisation", code: "X" }, { zoneCode: "RECEPTION", subzoneCode: null }),
+    ).toBe(false);
+    expect(destinationAllowedIn({ kind: "reutilisation", code: "X" }, { zoneCode: "CUISINE", subzoneCode: null })).toBe(
+      true,
+    );
+    expect(destinationAllowedIn({ kind: "compost", code: "X" }, { zoneCode: "RECEPTION", subzoneCode: null })).toBe(
+      true,
+    );
+  });
+
+  it("salle des cartons, barquettes : poubelle des Alchimistes ou attente de répartition, rien d'autre", () => {
+    const trays = { zoneCode: "CONDITIONNEMENT", subzoneCode: "CON_BARQUETTES" };
+    const snacks = { zoneCode: "CONDITIONNEMENT", subzoneCode: "CON_AUTRES" };
+    const waiting = { kind: "attente", code: "EN_ATTENTE" };
+    expect(destinationAllowedIn({ kind: "compost", code: "ALCHIMISTES" }, trays)).toBe(true);
+    expect(destinationAllowedIn(waiting, trays)).toBe(true);
+    expect(destinationAllowedIn({ kind: "personnel", code: "PERSONNEL" }, trays)).toBe(false);
+    expect(destinationAllowedIn({ kind: "destruction", code: "ORDURES" }, trays)).toBe(false);
+    expect(destinationAllowedIn(waiting, snacks)).toBe(false);
+    expect(destinationAllowedIn({ kind: "personnel", code: "PERSONNEL" }, snacks)).toBe(true);
+    expect(destinationAllowedIn(waiting, { zoneCode: "CUISINE", subzoneCode: "CUI_CUISINE" })).toBe(false);
   });
 
   it("« Autre destination » demande un commentaire", () => {

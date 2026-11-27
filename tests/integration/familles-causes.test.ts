@@ -94,12 +94,12 @@ describe("famille de cause racine et pertes évitables (décision du 23/11/2026)
           quantity: kg,
           unitCode: "kg",
           causeId: (await cause(causeCode)).id,
-          destinations: [{ destinationId: await id(s.destinations, "ORDURES"), quantity: kg }],
+          destinations: [{ destinationId: await id(s.destinations, "ALCHIMISTES"), quantity: kg }],
         },
         NOW,
       );
-    await loss("CON_TEST_OXYGENE", 2);
-    await loss("CON_ETIQUETAGE", 3);
+    await loss("CON_TESTS", 2);
+    await loss("CON_INTEGRITE", 3);
     const dashboard = await generalDashboard(t.db, admin, { kind: "semaine", year: 2026, number: 47 }, {});
     expect(Object.fromEntries(dashboard.lenses.byAvoidability.map((g) => [g.key, g.summary.foodKg]))).toEqual({
       evitable: 3,
