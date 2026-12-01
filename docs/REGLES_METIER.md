@@ -114,10 +114,12 @@ Toutes les saisies sont conservées pour la traçabilité et le suivi des perfor
   « Pertes de plusieurs jours, jetées en une fois » : on indique le **premier jour** ; le **dernier jour** est la date
   de la perte. 14 jours au plus ; le premier jour est avant le dernier.
 - **Statistiques, coûts des pertes, rapports** : les kg, les quantités et les euros sont **répartis à parts égales sur
-  chaque jour** de la période, chaque part dans la semaine de production de son jour (une période à cheval sur deux
+  chaque jour** de la période **sauf le samedi et le dimanche** (décision du 01/12/2026 : du vendredi au lundi, 2 jours ;
+  une période faite d'un seul week-end compte sur la date de la perte), chaque part dans la semaine de production de son jour (une période à cheval sur deux
   semaines compte dans les deux). La perte compte **une fois** dans le nombre de pertes.
 - Alerte « rien de noté » : chaque jour de la période compte comme noté.
-- La période est gardée sur la perte (historique, correction).
+- La période est gardée sur la perte (historique, correction). En « plusieurs pertes », une nouvelle ligne « même
+  endroit » reprend la date et la période de la ligne précédente (décision du 01/12/2026).
 
 ## R6 — Statuts et corrections
 
@@ -168,8 +170,11 @@ brouillon ──valider──▶ validée ──corriger──▶ corrigée ─�
   à jour la liste des jours manquants. L'administration ou la production peut **lever** une alerte avec motif.
 - L'estimation est toujours comptée **à part** des pertes déclarées dans les statistiques.
 - Visible par l'administratrice et le responsable de production (toutes les équipes) et par chaque équipe (les siennes).
-- Mise en service : variable `ALERTES_DEBUT` (aucune plage antérieure n'est contrôlée). Évaluation à chaque
-  affichage de l'accueil et par la tâche quotidienne `npm run alertes:evaluer` (à planifier vers 22h).
+- Mise en service : **date réglée dans Administration → Alertes : mise en service et seuils** (décision du
+  01/12/2026, remplace la variable `ALERTES_DEBUT`). Sans date, les alertes sont **hors service** : rien n'est
+  calculé ni affiché, même les alertes déjà calculées (elles réapparaissent si la date les couvre). Avec une date,
+  aucune plage (ni semaine d'analyse) commençant avant n'est contrôlée ni affichée. Changement inscrit au journal
+  d'audit. Évaluation à chaque affichage de l'accueil et par la tâche quotidienne `npm run alertes:evaluer`.
 
 ## R9 — Encas (validé le 09/11/2026)
 
@@ -258,7 +263,9 @@ avec son code Melba devant son nom : « VI04_Ragoût de porc ». Le nom enregist
 - **Les Alchimistes : facultatif** depuis le 12/11/2026, en attendant que leur fichier donne les n° des bacs
   collectés. Il repassera en obligatoire dans l'administration, sans changement de code.
 - La case est **préremplie** avec le dernier n° noté dans la même zone (pertes non annulées) : on ne la change
-  qu'au changement de poubelle. En mode obligatoire, la perte ne peut pas être validée sans n°.
+  qu'au changement de poubelle. Correction du 01/12/2026 : le dernier n° **tapé sur l'appareil** prime, y compris
+  pour les lignes « plusieurs pertes » pas encore validées ; un n° tapé dans une zone n'est plus proposé dans une
+  autre. En mode obligatoire, la perte ne peut pas être validée sans n°.
 - Le n° est gardé à chaque nouvelle version (correction, annulation, recette, rattachement) ; il servira au
   rapprochement avec les pesées des Alchimistes (Phase 5).
 
@@ -613,7 +620,12 @@ Demandé par le futur utilisateur de la Réception (migration 0038).
   n° de lot et/ou une DLC et **sa quantité**, dans l'unité de la quantité nette ; la **somme doit faire la quantité de
   la perte** (même tolérance que les destinations, R4). Une seule ligne porte toute la quantité. 20 lignes au plus.
 - **Saisie rapide** : DLC au clavier numérique (« 251126 », « 25/11/2026 » ; sans année, la date la plus proche
-  d'aujourd'hui), « Mettre le reste » remplit la dernière quantité.
+  d'aujourd'hui). Plusieurs lots (décision du 01/12/2026) : on tape la quantité de chaque lot **sauf un**, laissé vide,
+  qui **prend le reste** (affiché « = 6 kg, le reste ») ; deux quantités vides bloquent.
+- **Non visible** (décision du 01/12/2026 : produit décartonné, ouvert puis refilmé…) : bouton « Ni n° de lot ni DLC
+  visibles sur le produit » (un toucher, on passe à la suite), ou « Non visible » sous le n° de lot ou sous la DLC
+  seulement. La perte garde « Lot non visible » / « DLC non visible » (historique, registre des dons), ce qui la
+  distingue d'une étape passée sans rien noter.
 - **Lecture** : n° de lot et DLC **tapés** pour l'instant ; la lecture automatique sur photo (service en ligne,
   payant à la photo) pourra s'ajouter plus tard sans changer la saisie.
 - **Photos** : 4 au plus par perte, prises avec la tablette, **réduites sur l'appareil** (1 600 px, JPEG ≈ 150 à

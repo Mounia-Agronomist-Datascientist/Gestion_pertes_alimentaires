@@ -79,7 +79,10 @@ export function BatchDeclaration({ options, userTeam, userId }: Props) {
     setNextKey((k) => k + 1);
   }
 
-  /** Nouvelle ligne au même endroit que la précédente (zone, poste, équipe et date réutilisés). */
+  /**
+   * Nouvelle ligne au même endroit que la précédente : zone, poste, équipe, date et période de plusieurs jours
+   * réutilisées (décision du 01/12/2026 : rien à retaper d'une ligne à l'autre).
+   */
   function addSamePlace() {
     const last = lines.at(-1)?.initial;
     if (!last) return openWizard(undefined, "zone", null);
@@ -90,6 +93,7 @@ export function BatchDeclaration({ options, userTeam, userId }: Props) {
         teamId: last.teamId,
         occurredOn: last.occurredOn,
         occurredTime: last.occurredTime,
+        periodStart: last.periodStart ?? null,
       },
       "product",
       null,
@@ -129,6 +133,13 @@ export function BatchDeclaration({ options, userTeam, userId }: Props) {
 
   if (view.kind === "wizard") {
     const editIndex = view.editIndex;
+    // Dernier n° de poubelle de la liste, par zone et destination : proposé d'office à la ligne suivante.
+    const recentBins: Record<string, Record<string, string>> = {};
+    for (const l of lines) {
+      const zoneId = l.initial.zoneId;
+      for (const [destinationId, bin] of Object.entries(l.initial.binNumbers ?? {}))
+        if (bin) (recentBins[zoneId] ??= {})[destinationId] = bin;
+    }
     return (
       <DeclarationWizard
         key={view.key}
@@ -138,6 +149,7 @@ export function BatchDeclaration({ options, userTeam, userId }: Props) {
           initial: view.initial,
           startStep: view.startStep,
           editing: editIndex !== null,
+          recentBins,
           onAdd: (line) => {
             setLines((prev) =>
               editIndex !== null ? prev.map((l, i) => (i === editIndex ? line : l)) : [...prev, line],

@@ -56,7 +56,8 @@ d'aucun service propre à Netlify, ce qui facilitera la migration vers la platef
   - `BACKUP_PASSPHRASE` : une longue phrase secrète, **à conserver dans un gestionnaire de mots de passe**
     (sans elle, les sauvegardes sont illisibles) ;
   - `ADMIN_INITIAL_PASSWORD` : mot de passe provisoire du compte `admin` (10 caractères minimum) ;
-- onglet *Variables* → `ALERTES_DEBUT` : laisser **vide** jusqu'à la fin des essais.
+- les alertes restent **hors service** tant qu'aucune date n'est fixée dans Administration → Alertes (plus de
+  variable `ALERTES_DEBUT` depuis le 01/12/2026 ; une variable restée dans GitHub est sans effet).
 
 **4. GitHub → onglet Actions** → *Base de données (initialiser / mettre à jour)* → *Run workflow*.
 Attendre la coche verte (2 à 3 minutes).

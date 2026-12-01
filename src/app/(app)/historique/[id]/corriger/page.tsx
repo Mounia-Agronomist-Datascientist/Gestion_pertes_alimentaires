@@ -134,6 +134,8 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
       lotNumber: l.lotNumber ?? "",
       dlc: l.dlc ? formatDlc(l.dlc) : "",
       quantity: String(l.quantity).replace(".", ","),
+      lotHidden: l.lotHidden ?? false,
+      dlcHidden: l.dlcHidden ?? false,
     })),
     photos: detail.photos.map((p) => ({ photoId: p.id, src: `/historique/${id}/photo/${p.id}` })),
     discarded: details?.discarded ?? {},

@@ -1,8 +1,8 @@
 # Avancement du projet, lisible par un programme (même contenu que progress.md).
 # Détail historique : docs/SUIVI.md. Mettre à jour à chaque commit d'étape.
 
-mise_a_jour: 2026-11-18
-dernier_commit: "Saisie par lieu (colis en Réception et Stockage) et pertes par zone"
+mise_a_jour: 2026-12-01
+dernier_commit: "Retours de l'essai en Réception : alertes hors service avant le lancement, poubelle et période reprises, week-end non compté, lot non visible, reste calculé (migration 0050)"
 
 en_cours:
   phase: 6
@@ -33,9 +33,9 @@ etapes_phase_6:
   - { id: "6.11", nom: "Administration → Produits (fournisseurs, matières, prix)", statut: faite, date: 2026-11-18 }
 
 base_de_donnees:
-  derniere_migration: "0049_repartition_barquettes"
+  derniere_migration: "0050_mise_en_service_alertes"
   production:
-    a_appliquer: "0014 à 0049"
+    a_appliquer: "0014 à 0050"
     puis:
       - "Compléter depuis les tomes importés (Administration → Produits)"
       - "Dépôt du ZIP des bons de commande"

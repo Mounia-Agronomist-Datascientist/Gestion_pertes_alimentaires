@@ -70,12 +70,12 @@ export async function donationRegister(db: Db, user: AuthUser, period: Period, f
         valueEur: withCosts && f.cost && f.cost.grossEur > 0 ? Math.round(f.cost.grossEur * share * 100) / 100 : null,
         lots:
           lots
-            .map((l) => l.lotNumber)
+            .map((l) => l.lotNumber ?? (l.lotHidden ? "non visible" : null))
             .filter(Boolean)
             .join(", ") || null,
         bestBefore:
           lots
-            .map((l) => l.dlc)
+            .map((l) => l.dlc ?? (l.dlcHidden ? "non visible" : null))
             .filter(Boolean)
             .join(", ") || null,
       });

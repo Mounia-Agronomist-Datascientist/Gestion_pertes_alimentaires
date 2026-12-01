@@ -5,7 +5,8 @@ import { requireUser } from "@/modules/auth/next-session";
 import { can } from "@/modules/auth/permissions";
 import { countPendingProposals } from "@/modules/admin/causes";
 import { canReadLossAlerts, listLossAlerts } from "@/modules/alertes/consultation";
-import { alertsStartDateFromEnv, evaluateMissingDeclarations, listAlerts } from "@/modules/alertes/service";
+import { loadAlertsStartDate } from "@/modules/alertes/reglages";
+import { evaluateMissingDeclarations, listAlerts } from "@/modules/alertes/service";
 import { alertTitle, fmtLongDay, missingDaysLabel, regularizationDeadline } from "./alertes/format";
 import { LossAlertCard } from "./alertes/loss-alert-card";
 import { findStoredProductionWeek } from "@/modules/referentiels/weeks";
@@ -27,7 +28,7 @@ export default async function HomePage({
   const week = await findStoredProductionWeek(db, toProductionLocalDate(new Date()));
   const pendingCauses = can(user, "cause.review") ? await countPendingProposals(db) : 0;
   // Évaluation légère à chaque affichage ; en production, une tâche quotidienne fait de même (npm run alertes:evaluer).
-  await evaluateMissingDeclarations(db, { startDate: alertsStartDateFromEnv() });
+  await evaluateMissingDeclarations(db, { startDate: await loadAlertsStartDate(db) });
   const activeAlerts = await listAlerts(db, user, { onlyActive: true });
   const alertKg = activeAlerts.reduce((sum, a) => sum + a.estimatedKg, 0);
   // Alertes d'analyse pas encore vues par ce compte (les 3 plus récentes à l'accueil).

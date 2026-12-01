@@ -150,6 +150,9 @@ export const declarationInputSchema = z
           lotNumber: z.string().trim().max(60, "N° de lot trop long (60 caractères au plus)").nullable(),
           dlc: z.iso.date({ message: "DLC invalide" }).nullable(),
           quantity: positive,
+          /** N° de lot ou DLC non visibles sur le produit (décision du 01/12/2026). */
+          lotHidden: z.boolean().optional(),
+          dlcHidden: z.boolean().optional(),
         }),
       )
       .max(MAX_LOT_LINES)

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatDlc, LotError, lotLabel, lotsAllowedIn, parseDlc, validateLots } from "@/domain/lots";
+import {
+  formatDlc,
+  LotError,
+  lotLabel,
+  lotsAllowedIn,
+  parseDlc,
+  quantitiesWithRest,
+  validateLots,
+} from "@/domain/lots";
 
 describe("lots et DLC (règle R37)", () => {
   const today = "2026-11-23";
@@ -45,5 +53,23 @@ describe("lots et DLC (règle R37)", () => {
     expect(() => validateLots(60, lines)).toThrow(/il reste 10 à répartir/);
     expect(() => validateLots(40, lines)).toThrow(/dépasse/);
     expect(() => validateLots(5, [{ lotNumber: " ", dlc: null, quantity: 5 }])).toThrow(LotError);
+  });
+
+  it("n° de lot ou DLC non visibles sur le produit : une ligne valable, notée comme telle (01/12/2026)", () => {
+    const [line] = validateLots(5, [{ lotNumber: null, dlc: null, quantity: 5, lotHidden: true, dlcHidden: true }]);
+    expect(line).toEqual({ lotNumber: null, dlc: null, quantity: 5, lotHidden: true, dlcHidden: true });
+    expect(lotLabel(line!)).toBe("Lot non visible · DLC non visible");
+    // Lot visible, DLC non visible.
+    const [mixed] = validateLots(5, [{ lotNumber: "A1", dlc: null, quantity: 5, lotHidden: true, dlcHidden: true }]);
+    expect(mixed).toEqual({ lotNumber: "A1", dlc: null, quantity: 5, dlcHidden: true });
+    expect(lotLabel(mixed!)).toBe("Lot A1 · DLC non visible");
+    expect(() => validateLots(5, [{ lotNumber: null, dlc: null, quantity: 5 }])).toThrow(LotError);
+  });
+
+  it("plusieurs lots : une seule quantité laissée vide prend le reste", () => {
+    expect(quantitiesWithRest(10, [3, undefined, 2.5])).toEqual([3, 4.5, 2.5]);
+    expect(quantitiesWithRest(10, [3, undefined, undefined])).toEqual([3, null, null]);
+    expect(quantitiesWithRest(10, [12, undefined])).toEqual([12, -2]);
+    expect(quantitiesWithRest(10, [4, 6])).toEqual([4, 6]);
   });
 });

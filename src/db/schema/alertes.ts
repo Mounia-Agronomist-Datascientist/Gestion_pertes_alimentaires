@@ -91,6 +91,11 @@ export const alertSettings = pgTable(
     recurrenceWeeks: smallint("recurrence_weeks").notNull().default(3),
     /** Écart sous lequel une tendance est stable. */
     trendStableRate: numeric("trend_stable_rate", { precision: 5, scale: 3, mode: "number" }).notNull().default(0.1),
+    /**
+     * Mise en service des alertes (décision du 01/12/2026, remplace la variable ALERTES_DEBUT) : aucune plage ni
+     * semaine commençant avant n'est contrôlée ni affichée. Vide : alertes hors service, rien n'est affiché.
+     */
+    alertsStartDate: date("alerts_start_date", { mode: "string" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     updatedBy: uuid("updated_by").references(() => users.id),
   },

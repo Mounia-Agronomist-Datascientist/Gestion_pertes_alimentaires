@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as s from "@/db/schema";
 import { seed } from "@/db/seed/seed";
+import { loadAlertsStartDate, setAlertsStartDate } from "@/modules/alertes/reglages";
 import { cancelAlert, evaluateMissingDeclarations, listAlerts } from "@/modules/alertes/service";
 import { createAccount } from "@/modules/auth/accounts";
 import { allZoneIds } from "../helpers/zones";
@@ -51,6 +52,8 @@ describe("alerte « rien de noté »", () => {
     teamC = await mk("equipe-c", "equipe", team.C);
     teamA = await mk("equipe-a", "equipe", team.A);
     admin = await mk("admin", "admin");
+    // Affichage : à partir du 01/11 (l'évaluation, elle, reçoit START).
+    await setAlertsStartDate(t.db, admin, "2026-11-01");
   });
 
   beforeEach(async () => {
@@ -86,6 +89,21 @@ describe("alerte « rien de noté »", () => {
       created: 0,
       regularized: 0,
     });
+  });
+
+  it("hors service, les alertes déjà calculées ne sont pas affichées ; la date se règle dans l'administration", async () => {
+    await evaluateMissingDeclarations(t.db, { startDate: START, now: SATURDAY });
+    expect((await listAlerts(t.db, admin)).length).toBe(8);
+    await expect(setAlertsStartDate(t.db, teamC, null)).rejects.toThrow(ForbiddenError);
+    await setAlertsStartDate(t.db, admin, null);
+    expect(await loadAlertsStartDate(t.db)).toBeNull();
+    expect(await listAlerts(t.db, admin)).toEqual([]);
+    expect(await listAlerts(t.db, teamC)).toEqual([]);
+    // Une plage commençant avant la date de mise en service n'est pas affichée.
+    await setAlertsStartDate(t.db, admin, "2026-11-06");
+    expect(await listAlerts(t.db, admin)).toEqual([]);
+    await setAlertsStartDate(t.db, admin, "2026-11-01");
+    expect((await listAlerts(t.db, admin)).length).toBe(8);
   });
 
   it("attribue 150 kg à chaque équipe sans déclaration sur une plage terminée, et seulement une fois", async () => {

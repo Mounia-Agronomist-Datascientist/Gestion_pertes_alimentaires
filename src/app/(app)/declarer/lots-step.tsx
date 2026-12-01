@@ -13,6 +13,7 @@ import {
   MAX_PHOTOS,
   PHOTO_MAX_SIDE,
   parseDlc,
+  quantitiesWithRest,
 } from "@/domain/lots";
 
 /** Ligne telle que tapée (texte, clavier français). */
@@ -21,6 +22,9 @@ export interface LotLineText {
   /** « 25/11/26 », « 25/11/2026 »… */
   dlc: string;
   quantity: string;
+  /** N° de lot ou DLC non visibles sur le produit (décartonné, refilmé… ; décision du 01/12/2026). */
+  lotHidden?: boolean;
+  dlcHidden?: boolean;
 }
 
 /** Photo déjà enregistrée (`photoId`) ou prise sur l'appareil (`dataUrl`) ; `src` sert à l'aperçu. */
@@ -40,7 +44,22 @@ function parseNumber(value: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-const isFilled = (l: LotLineText) => !!(l.lotNumber.trim() || l.dlc.trim());
+const lotShown = (l: LotLineText) => !l.lotHidden && !!l.lotNumber.trim();
+const dlcShown = (l: LotLineText) => !l.dlcHidden && !!l.dlc.trim();
+const isFilled = (l: LotLineText) => lotShown(l) || dlcShown(l) || !!l.lotHidden || !!l.dlcHidden;
+
+/**
+ * Quantités des lignes remplies. Avec plusieurs lots, une seule ligne laissée sans quantité prend le reste
+ * (décision du 01/12/2026 : on ne tape que les quantités des autres lots). null : quantité manquante ou illisible.
+ */
+export function lotQuantities(lines: readonly LotLineText[], total: number): (number | null)[] {
+  const filled = lines.filter(isFilled);
+  if (filled.length <= 1) return filled.map(() => total);
+  return quantitiesWithRest(
+    total,
+    filled.map((l) => (l.quantity.trim() ? parseNumber(l.quantity) : undefined)),
+  );
+}
 
 /** Met les barres au fil de la frappe : « 251126 » → « 25/11/26 ». */
 function formatDlcTyping(raw: string): string {
@@ -51,22 +70,35 @@ function formatDlcTyping(raw: string): string {
 /** Lignes envoyées au serveur : une seule ligne porte toute la quantité. */
 export function lotsPayload(lines: readonly LotLineText[], total: number, today: string) {
   const filled = lines.filter(isFilled);
-  return filled.map((l) => ({
-    lotNumber: l.lotNumber.trim() || null,
-    dlc: l.dlc.trim() ? parseDlc(l.dlc, today) : null,
-    quantity: filled.length === 1 ? total : (parseNumber(l.quantity) ?? 0),
+  const quantities = lotQuantities(lines, total);
+  return filled.map((l, i) => ({
+    lotNumber: lotShown(l) ? l.lotNumber.trim() : null,
+    dlc: dlcShown(l) ? parseDlc(l.dlc, today) : null,
+    quantity: quantities[i] ?? 0,
+    ...(l.lotHidden && !lotShown(l) ? { lotHidden: true } : {}),
+    ...(l.dlcHidden && !dlcShown(l) ? { dlcHidden: true } : {}),
   }));
 }
 
 /** Résumé pour le récapitulatif ; null si rien n'est noté. */
-export function lotsSummary(lines: readonly LotLineText[], today: string, unitLabel: string): string | null {
+export function lotsSummary(
+  lines: readonly LotLineText[],
+  today: string,
+  unitLabel: string,
+  total: number,
+): string | null {
   const filled = lines.filter(isFilled);
   if (!filled.length) return null;
+  const quantities = lotQuantities(lines, total);
   return filled
-    .map((l) => {
-      const dlc = l.dlc.trim() ? parseDlc(l.dlc, today) : null;
-      const parts = [l.lotNumber.trim() && `Lot ${l.lotNumber.trim()}`, dlc && `DLC ${formatDlc(dlc)}`];
-      return parts.filter(Boolean).join(" · ") + (filled.length > 1 ? ` : ${l.quantity} ${unitLabel}` : "");
+    .map((l, i) => {
+      const dlc = dlcShown(l) ? parseDlc(l.dlc, today) : null;
+      const parts = [
+        lotShown(l) ? `Lot ${l.lotNumber.trim()}` : l.lotHidden ? "Lot non visible" : null,
+        dlc ? `DLC ${formatDlc(dlc)}` : l.dlcHidden ? "DLC non visible" : null,
+      ];
+      const q = quantities[i];
+      return parts.filter(Boolean).join(" · ") + (filled.length > 1 && q != null ? ` : ${fmt(q)} ${unitLabel}` : "");
     })
     .join(" ; ");
 }
@@ -127,14 +159,16 @@ export function LotsStep({
     onLinesChange(lines.map((l, i) => (i === index ? { ...l, ...patch } : l)));
   const remove = (index: number) => onLinesChange(lines.filter((_, i) => i !== index));
 
-  const quantities = filled.map((l) => parseNumber(l.quantity));
+  const quantities = lotQuantities(lines, total);
+  /** Ligne remplie dont la quantité est calculée (le reste), ou -1. */
+  const autoIndex = several ? filled.findIndex((l) => !l.quantity.trim()) : -1;
   const remaining = several
     ? lotRemaining(
         total,
         quantities.map((q) => ({ quantity: q ?? 0 })),
       )
     : 0;
-  const badDlc = lines.some((l) => l.dlc.trim() && !parseDlc(l.dlc, today));
+  const badDlc = lines.some((l) => dlcShown(l) && !parseDlc(l.dlc, today));
   const missingQuantity = several && filled.some((_, i) => !(quantities[i]! > 0));
   const splitWrong = several && filled.length > 0 && Math.abs(remaining) > 0.001;
   const blocked = badDlc || missingQuantity || splitWrong;
@@ -162,9 +196,21 @@ export function LotsStep({
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">N° de lot et DLC</h1>
       <p className="text-slate-600">
-        Facultatif. Plusieurs lots ou DLC pour ce produit ? Ajoutez une ligne par lot et répartissez la quantité (
-        {fmt(total)} {unitLabel}).
+        Facultatif. Plusieurs lots ou DLC pour ce produit ? Ajoutez une ligne par lot : tapez la quantité de chaque lot
+        sauf un, qui prend le reste ({fmt(total)} {unitLabel} en tout).
       </p>
+      {!several && !filled.length && (
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => {
+            onLinesChange([{ ...EMPTY_LINE, lotHidden: true, dlcHidden: true }]);
+            onContinue();
+          }}
+        >
+          Ni n° de lot ni DLC visibles sur le produit
+        </button>
+      )}
 
       {photos && (
         <div className="flex flex-col gap-2">
@@ -216,7 +262,9 @@ export function LotsStep({
 
       <ul className="flex flex-col gap-3">
         {lines.map((l, i) => {
-          const dlc = l.dlc.trim() ? parseDlc(l.dlc, today) : null;
+          const dlc = dlcShown(l) ? parseDlc(l.dlc, today) : null;
+          const fi = filled.indexOf(l);
+          const isAuto = fi >= 0 && fi === autoIndex;
           return (
             <li key={i} className="flex flex-col gap-2 rounded-2xl bg-white p-3 shadow-sm">
               {several && (
@@ -232,31 +280,56 @@ export function LotsStep({
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
                   <span className="text-sm font-medium">N° de lot</span>
-                  <input
-                    className="field"
-                    value={l.lotNumber}
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    maxLength={60}
-                    aria-label={several ? `N° de lot ${i + 1}` : "N° de lot"}
-                    onChange={(e) => update(i, { lotNumber: e.target.value })}
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
+                  {l.lotHidden ? (
+                    <HiddenField label="Lot non visible" onUndo={() => update(i, { lotHidden: false })} />
+                  ) : (
+                    <>
+                      <input
+                        className="field"
+                        value={l.lotNumber}
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        autoFocus={several && i === lines.length - 1 && !l.lotNumber}
+                        maxLength={60}
+                        aria-label={several ? `N° de lot ${i + 1}` : "N° de lot"}
+                        onChange={(e) => update(i, { lotNumber: e.target.value })}
+                      />
+                      {!l.lotNumber.trim() && (
+                        <HideButton
+                          label={several ? `N° de lot ${i + 1} non visible` : "N° de lot non visible"}
+                          onClick={() => update(i, { lotHidden: true, lotNumber: "" })}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1">
                   <span className="text-sm font-medium">DLC</span>
-                  <input
-                    className="field"
-                    inputMode="numeric"
-                    placeholder="JJ/MM/AA"
-                    value={l.dlc}
-                    aria-label={several ? `DLC ${i + 1}` : "DLC"}
-                    onChange={(e) => update(i, { dlc: formatDlcTyping(e.target.value) })}
-                  />
-                </label>
+                  {l.dlcHidden ? (
+                    <HiddenField label="DLC non visible" onUndo={() => update(i, { dlcHidden: false })} />
+                  ) : (
+                    <>
+                      <input
+                        className="field"
+                        inputMode="numeric"
+                        placeholder="JJ/MM/AA"
+                        value={l.dlc}
+                        aria-label={several ? `DLC ${i + 1}` : "DLC"}
+                        onChange={(e) => update(i, { dlc: formatDlcTyping(e.target.value) })}
+                      />
+                      {!l.dlc.trim() && (
+                        <HideButton
+                          label={several ? `DLC ${i + 1} non visible` : "DLC non visible"}
+                          onClick={() => update(i, { dlcHidden: true, dlc: "" })}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-              {l.dlc.trim() &&
+              {dlcShown(l) &&
                 (dlc ? (
                   <span className="text-sm text-slate-600">{longDate.format(new Date(`${dlc}T12:00:00Z`))}</span>
                 ) : (
@@ -270,19 +343,18 @@ export function LotsStep({
                       className="field w-28"
                       inputMode="decimal"
                       value={l.quantity}
+                      placeholder={isAuto ? "le reste" : undefined}
                       aria-label={`Quantité du lot ${i + 1}`}
                       onChange={(e) => update(i, { quantity: e.target.value })}
                     />
                     <span className="text-sm">{unitLabel}</span>
                   </label>
-                  {!l.quantity.trim() && remaining > 0 && (
-                    <button
-                      type="button"
-                      className="text-sm font-medium text-rouge-700 underline"
-                      onClick={() => update(i, { quantity: String(remaining).replace(".", ",") })}
+                  {isAuto && quantities[fi] != null && (
+                    <span
+                      className={`text-sm font-medium ${quantities[fi]! > 0 ? "text-emerald-800" : "text-red-700"}`}
                     >
-                      Mettre le reste ({fmt(remaining)} {unitLabel})
-                    </button>
+                      = {fmt(quantities[fi]!)} {unitLabel}, le reste
+                    </span>
                   )}
                 </div>
               )}
@@ -295,7 +367,7 @@ export function LotsStep({
         <button
           type="button"
           className="self-start font-medium text-rouge-700 underline"
-          onClick={() => onLinesChange([...lines, EMPTY_LINE])}
+          onClick={() => onLinesChange([...lines, { ...EMPTY_LINE }])}
         >
           + Ajouter un autre lot ou une autre DLC
         </button>
@@ -303,14 +375,18 @@ export function LotsStep({
 
       {several && filled.length > 0 && (
         <p
-          className={`rounded-xl p-3 ${splitWrong ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}
+          className={`rounded-xl p-3 ${missingQuantity || splitWrong ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}
           role="status"
         >
-          {remaining > 0.001
-            ? `Reste à répartir : ${fmt(remaining)} ${unitLabel}`
-            : remaining < -0.001
-              ? `${fmt(-remaining)} ${unitLabel} de trop`
-              : `Total réparti : ${fmt(total)} ${unitLabel}`}
+          {quantities.filter((q) => q == null).length > 1
+            ? "Laissez une seule quantité vide : elle prendra le reste."
+            : autoIndex >= 0 && !(quantities[autoIndex]! > 0)
+              ? `Les autres lots font déjà ${fmt(total - (quantities[autoIndex] ?? 0))} ${unitLabel} sur ${fmt(total)} : il ne reste rien pour le lot sans quantité.`
+              : remaining > 0.001
+                ? `Reste à répartir : ${fmt(remaining)} ${unitLabel}`
+                : remaining < -0.001
+                  ? `${fmt(-remaining)} ${unitLabel} de trop`
+                  : `Total réparti : ${fmt(total)} ${unitLabel}`}
         </p>
       )}
 
@@ -318,5 +394,29 @@ export function LotsStep({
         {filled.length || photos?.length ? "Continuer" : "Passer (rien à noter)"}
       </button>
     </section>
+  );
+}
+
+function HideButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="self-start text-sm font-medium text-slate-700 underline"
+      aria-label={label}
+      onClick={onClick}
+    >
+      Non visible
+    </button>
+  );
+}
+
+function HiddenField({ label, onUndo }: { label: string; onUndo: () => void }) {
+  return (
+    <span className="flex min-h-12 items-center justify-between gap-2 rounded-xl bg-slate-100 px-3 text-slate-700">
+      {label}
+      <button type="button" className="text-sm font-medium text-rouge-700 underline" onClick={onUndo}>
+        Annuler
+      </button>
+    </span>
   );
 }

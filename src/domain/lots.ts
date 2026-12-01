@@ -28,6 +28,12 @@ export interface LotLine {
   dlc: string | null;
   /** Quantité de ce lot, dans l'unité de la quantité nette de la perte. */
   quantity: number;
+  /**
+   * N° de lot ou DLC absents ou illisibles sur le produit (produit décartonné, ouvert puis refilmé… ; décision du
+   * 01/12/2026) : ce n'est pas un oubli de saisie. Seulement quand le n° ou la DLC manque.
+   */
+  lotHidden?: boolean;
+  dlcHidden?: boolean;
 }
 
 export class LotError extends Error {}
@@ -91,13 +97,17 @@ export function formatDlc(iso: string): string {
  */
 export function validateLots(total: number, lines: readonly LotLine[]): LotLine[] {
   if (lines.length > MAX_LOT_LINES) throw new LotError(`${MAX_LOT_LINES} lots au plus par perte`);
-  const cleaned = lines.map((l) => ({
-    lotNumber: l.lotNumber?.trim() || null,
-    dlc: l.dlc || null,
-    quantity: roundQuantity(l.quantity),
-  }));
+  const cleaned = lines.map((l) => {
+    const lotNumber = l.lotNumber?.trim() || null;
+    const dlc = l.dlc || null;
+    const line: LotLine = { lotNumber, dlc, quantity: roundQuantity(l.quantity) };
+    if (!lotNumber && l.lotHidden) line.lotHidden = true;
+    if (!dlc && l.dlcHidden) line.dlcHidden = true;
+    return line;
+  });
   for (const l of cleaned) {
-    if (!l.lotNumber && !l.dlc) throw new LotError("Chaque ligne de lot doit avoir un n° de lot ou une DLC");
+    if (!l.lotNumber && !l.dlc && !l.lotHidden && !l.dlcHidden)
+      throw new LotError("Chaque ligne de lot doit avoir un n° de lot ou une DLC, ou les dire non visibles");
     if (!Number.isFinite(l.quantity) || l.quantity <= 0)
       throw new LotError("Chaque lot doit avoir une quantité supérieure à 0");
   }
@@ -119,10 +129,23 @@ export function lotRemaining(total: number, lines: readonly { quantity: number }
   return roundQuantity(total - lines.reduce((sum, l) => sum + (Number.isFinite(l.quantity) ? l.quantity : 0), 0));
 }
 
+/**
+ * Quantités de plusieurs lots quand une seule est laissée vide (`undefined`) : elle prend le reste (décision du
+ * 01/12/2026). Plus d'une vide : null pour chacune. Une quantité illisible reste null.
+ */
+export function quantitiesWithRest(total: number, typed: readonly (number | null | undefined)[]): (number | null)[] {
+  const empty = typed.filter((q) => q === undefined).length;
+  const rest = lotRemaining(
+    total,
+    typed.map((q) => ({ quantity: q ?? 0 })),
+  );
+  return typed.map((q) => (q === undefined ? (empty === 1 ? rest : null) : q));
+}
+
 /** Résumé d'un lot : « Lot A123 · DLC 25/11/2026 ». */
-export function lotLabel(l: Pick<LotLine, "lotNumber" | "dlc">): string {
+export function lotLabel(l: Pick<LotLine, "lotNumber" | "dlc" | "lotHidden" | "dlcHidden">): string {
   return [
-    l.lotNumber ? `Lot ${l.lotNumber}` : "Lot non indiqué",
-    l.dlc ? `DLC ${formatDlc(l.dlc)}` : "DLC non indiquée",
+    l.lotNumber ? `Lot ${l.lotNumber}` : l.lotHidden ? "Lot non visible" : "Lot non indiqué",
+    l.dlc ? `DLC ${formatDlc(l.dlc)}` : l.dlcHidden ? "DLC non visible" : "DLC non indiquée",
   ].join(" · ");
 }

@@ -83,6 +83,7 @@ describe("consultation des alertes d'analyse et réglage des seuils", () => {
       label: "Équipe A",
       details: { causeName: "Erreur", weeks: [] },
     });
+    await t.db.update(s.alertSettings).set({ alertsStartDate: "2026-01-01" });
   });
 
   afterAll(async () => {

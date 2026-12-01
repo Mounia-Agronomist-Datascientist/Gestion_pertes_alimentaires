@@ -4,10 +4,12 @@
 import "dotenv/config";
 
 const { db, sqlClient } = await import("../src/db/client");
-const { alertsStartDateFromEnv, evaluateMissingDeclarations } = await import("../src/modules/alertes/service");
+const { evaluateMissingDeclarations } = await import("../src/modules/alertes/service");
 const { evaluateLossAlerts } = await import("../src/modules/alertes/analyse");
-const startDate = alertsStartDateFromEnv();
-if (!startDate) console.warn("ALERTES_DEBUT n'est pas défini : aucune alerte n'est évaluée.");
+const { loadAlertsStartDate } = await import("../src/modules/alertes/reglages");
+// Date de mise en service réglée dans Administration → Alertes (vide : aucune alerte).
+const startDate = await loadAlertsStartDate(db);
+if (!startDate) console.warn("Alertes hors service (aucune date de mise en service) : aucune alerte n'est évaluée.");
 const result = await evaluateMissingDeclarations(db, { startDate });
 console.log(`Alertes « rien de noté » créées : ${result.created} ; régularisées : ${result.regularized}.`);
 const analysis = await evaluateLossAlerts(db, { startDate });

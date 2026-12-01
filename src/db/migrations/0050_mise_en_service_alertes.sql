@@ -1,0 +1,1 @@
+ALTER TABLE "alert_settings" ADD COLUMN "alerts_start_date" date;

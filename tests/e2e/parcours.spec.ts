@@ -140,9 +140,73 @@ test("l'administration consulte les alertes et règle les seuils", async ({ page
   await page.goto("/alertes/analyse");
   await expect(page.getByRole("heading", { name: "Alertes d'analyse" })).toBeVisible();
   await page.goto("/admin/alertes");
-  await expect(page.getByRole("heading", { name: "Seuils des alertes" })).toBeVisible();
-  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("heading", { name: "Alertes : mise en service et seuils" })).toBeVisible();
+  // Hors service tant que l'application n'est pas lancée : rien n'est affiché (décision du 01/12/2026).
+  await expect(page.getByText("Hors service : aucune alerte n'est calculée ni affichée.")).toBeVisible();
+  await page.getByLabel("Date de mise en service").fill("2026-11-02");
+  await page.getByRole("button", { name: "Mettre en service" }).click();
+  await expect(page.getByText("Alertes en service à partir du 02/11/2026.")).toBeVisible();
+  await page.getByRole("button", { name: "Mettre hors service" }).click();
+  await expect(page.getByText(/Alertes hors service/)).toBeVisible();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText(/Seuils enregistrés/)).toBeVisible();
+});
+
+/** Réception, produit hors liste compté en kg, jusqu'à l'étape « N° de lot et DLC ». */
+async function receptionLoss(page: Page, product: string, kg: string, from: "zone" | "product" = "zone") {
+  if (from === "zone")
+    await page
+      .getByRole("button", { name: /Réception/ })
+      .first()
+      .click();
+  await page.getByRole("button", { name: "Produit absent de la liste" }).click();
+  await page.getByLabel("Nom du produit").fill(product);
+  await page.getByRole("button", { name: "Matière première" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: /Pesée à la balance/ }).click();
+  await page.getByLabel("Quantité", { exact: true }).fill(kg);
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByRole("heading", { name: "N° de lot et DLC" })).toBeVisible();
+}
+
+test("Réception, plusieurs pertes : poubelle et période reprises, lot non visible, deux lots sans calcul", async ({
+  page,
+}) => {
+  await login(page, "admin");
+  await page.goto("/declarer/serie");
+
+  // 1re perte : ni lot ni DLC visibles, poubelle 4321, pertes du lundi au mercredi.
+  await receptionLoss(page, unique("Crème"), "3");
+  await page.getByRole("button", { name: "Ni n° de lot ni DLC visibles sur le produit" }).click();
+  await page.getByRole("button", { name: /Cassé \/ ouvert pendant la manipulation/ }).click();
+  await page.getByRole("button", { name: /^Les Alchimistes/ }).click();
+  await expect(page.getByText("Lot non visible · DLC non visible")).toBeVisible();
+  await page.getByLabel("N° de poubelle").fill("4321");
+  await page.getByLabel("Date de la perte").fill("2026-11-25");
+  await page.getByLabel("Pertes de plusieurs jours, jetées en une fois").check();
+  await page.getByLabel(/Depuis le \(premier jour\)/).fill("2026-11-20");
+  // Du vendredi 20 au mercredi 25/11 : sans le samedi ni le dimanche, 4 jours.
+  await expect(page.getByText(/réparties à parts égales sur 4 jours/)).toBeVisible();
+  await page.getByRole("button", { name: "Ajouter à la liste" }).click();
+
+  // 2e perte, même endroit : deux lots, la quantité du second est calculée ; poubelle et période déjà là.
+  await page.getByRole("button", { name: /Ajouter une perte \(même endroit\)/ }).click();
+  await receptionLoss(page, unique("Beurre"), "10", "product");
+  await page.getByRole("textbox", { name: "N° de lot", exact: true }).fill("L1");
+  await page.getByRole("button", { name: "+ Ajouter un autre lot ou une autre DLC" }).click();
+  await page.getByRole("textbox", { name: "N° de lot 2", exact: true }).fill("L2");
+  await page.getByLabel("Quantité du lot 1").fill("4");
+  await expect(page.getByText("= 6 kg, le reste")).toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: /Cassé \/ ouvert pendant la manipulation/ }).click();
+  await page.getByRole("button", { name: /^Les Alchimistes/ }).click();
+  await expect(page.getByText(/Lot L1 : 4 kg ; Lot L2 : 6 kg/)).toBeVisible();
+  await expect(page.getByLabel("N° de poubelle")).toHaveValue("4321");
+  await expect(page.getByLabel("Pertes de plusieurs jours, jetées en une fois")).toBeChecked();
+  await expect(page.getByLabel(/Depuis le \(premier jour\)/)).toHaveValue("2026-11-20");
+  await page.getByRole("button", { name: "Ajouter à la liste" }).click();
+  await page.getByRole("button", { name: "Valider les 2 pertes" }).click();
+  await expect(page.getByText("2 pertes enregistrées")).toBeVisible();
 });
 
 test("les répartitions s'affichent en anneau, avec le total au centre et la légende", async ({ page }) => {

@@ -9,7 +9,7 @@ Les valeurs marquées **à valider** sont des propositions : à confirmer avant 
 
 | # | Action | Qui | État |
 |---|---|---|---|
-| 1 | Mise en ligne (à partir du 8 décembre) : sauvegarde, migrations 0014 à 0047 (workflow « Base de données »), déploiement, vérification de la connexion | Administration | ⏳ |
+| 1 | Mise en ligne (à partir du 8 décembre) : sauvegarde, migrations 0014 à 0050 (workflow « Base de données »), déploiement, vérification de la connexion | Administration | ⏳ |
 | 2 | Après la mise en ligne : « Charger la proposition Agribalyse » (Administration → Facteurs d'émission), déposer les fichiers TGTG, ventes flash et Linkee, « Compléter depuis les tomes importés » (Administration → Produits), déposer le ZIP du dossier des bons de commande du Drive | Administration | ⏳ |
 | 3 | Choisir les équipes pilotes (**à valider** : une équipe de cuisine + le conditionnement, pour couvrir les deux modes : équipe et zone) | Production | ⏳ |
 | 4 | Créer ou vérifier leurs comptes (sans prénom), noter les mots de passe hors de l'application | Administration | ⏳ |
@@ -17,7 +17,7 @@ Les valeurs marquées **à valider** sont des propositions : à confirmer avant 
 | 6 | Import de la semaine de l'essai (tome + plan) le mardi d'avant | Administration | ⏳ |
 | 7 | Imprimer la **fiche équipe** (docs/pilote/FICHE_EQUIPES.md) et la poser près de chaque tablette | Administration | ⏳ |
 | 8 | Présentation de 15 minutes aux équipes pilotes : une perte, une série, une correction, le mode hors ligne | Administration | ⏳ |
-| 9 | Alertes « saisie incomplète » et d'analyse : **à valider** — ne pas fixer `ALERTES_DEBUT` pendant la semaine d'essai (pas de 150 kg estimés tant que les équipes apprennent), puis le fixer au lundi qui suit la fin de l'essai | Administration | ⏳ |
+| 9 | Alertes « saisie incomplète » et d'analyse : **à valider** — ne pas fixer la date de mise en service (Administration → Alertes) pendant la semaine d'essai (pas de 150 kg estimés tant que les équipes apprennent), puis le fixer au lundi qui suit la fin de l'essai | Administration | ⏳ |
 
 ## 2. Pendant l'essai (une semaine, du jeudi au mercredi)
 
@@ -49,7 +49,7 @@ Les valeurs marquées **à valider** sont des propositions : à confirmer avant 
 2. Comparer avec l'ancien suivi.
 3. Lister les corrections à faire dans l'application (causes, produits, écrans), les faire, puis décider de
    l'extension aux autres équipes.
-4. Fixer la date de mise en service des alertes (`ALERTES_DEBUT`, variable du dépôt GitHub).
+4. Fixer la date de mise en service des alertes (Administration → Alertes : mise en service et seuils).
 5. Déposer le « Décompte barquettes » de la semaine pour vérifier les ratios.
 
 ## 5. Questions de fin d'essai (aux équipes)

@@ -107,7 +107,10 @@ describe("rapports PDF", () => {
     expect(text).toContain("S45-2026");
     expect(text).toContain("13,30"); // coût brut des 10 barquettes de VI01
     expect(text).toContain("Les 12 dernières semaines");
-    expect((await buildReport(t.db, admin, "mensuel", ctx))!.name).toBe("rapport-mensuel-novembre-2026");
+    // Mois en cours lu dans ctx.today : figé au 13/11/2026 pour que le test ne dépende pas du jour où il tourne.
+    expect((await buildReport(t.db, admin, "mensuel", { ...ctx, today: "2026-11-13" }))!.name).toBe(
+      "rapport-mensuel-novembre-2026",
+    );
     expect((await buildReport(t.db, admin, "annuel", ctx))!.name).toBe("rapport-annuel-2026");
     expect(await textOf((await buildReport(t.db, admin, "valorisation", ctx))!.bytes)).toContain("Too Good To Go");
     expect(await textOf((await buildReport(t.db, admin, "environnemental", ctx))!.bytes)).toContain(

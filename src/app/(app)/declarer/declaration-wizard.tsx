@@ -155,6 +155,8 @@ interface Props {
     initial?: Partial<WizardInitial>;
     startStep?: "zone" | "product" | "recap";
     editing: boolean;
+    /** Derniers n° de poubelle des lignes déjà préparées, par zone et destination (pas encore enregistrés). */
+    recentBins?: Record<string, Record<string, string>>;
     onAdd: (line: BatchLine) => void;
     onCancel: () => void;
   };
@@ -227,6 +229,11 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
   const [justification, setJustification] = useState(init?.justification ?? "");
   const [recoveredAmounts, setRecoveredAmounts] = useState<Record<string, string>>(init?.recoveredAmounts ?? {});
   const [binNumbers, setBinNumbers] = useState<Record<string, string>>(init?.binNumbers ?? {});
+  /**
+   * Derniers n° de poubelle notés sur cet appareil depuis l'ouverture de la page, par zone et destination : ils priment
+   * sur ceux lus en base au chargement (décision du 01/12/2026 : le dernier n° utilisé est proposé d'office).
+   */
+  const [recentBins, setRecentBins] = useState<Record<string, Record<string, string>>>(batch?.recentBins ?? {});
   const [occurredOn, setOccurredOn] = useState(init?.occurredOn ?? options.today);
   const [periodStart, setPeriodStart] = useState<string | null>(init?.periodStart ?? null);
   const periodError = periodStartError(occurredOn, periodStart);
@@ -458,7 +465,9 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
     options.destinations.find((d) => d.id === destinationId)?.binNumberMode ?? "aucun";
   const needsBin = (destinationId: string) => binMode(destinationId) !== "aucun";
   const binOf = (destinationId: string) =>
-    binNumbers[destinationId] ?? (zone ? options.lastBinNumbers[zone.id]?.[destinationId] : undefined) ?? "";
+    binNumbers[destinationId] ??
+    (zone ? (recentBins[zone.id]?.[destinationId] ?? options.lastBinNumbers[zone.id]?.[destinationId]) : undefined) ??
+    "";
   const binLines = destinationLines.filter((l) => needsBin(l.destinationId) && (parseNumber(l.quantity) ?? 0) > 0);
   const missingBin = binLines.some((l) => binMode(l.destinationId) === "obligatoire" && !binOf(l.destinationId).trim());
   const saleLines = destinationLines.filter((l) => isSale(l.destinationId));
@@ -562,6 +571,14 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
   }
 
   function resetForNext(keepPlace: boolean) {
+    // Le n° de poubelle de cette perte devient le n° proposé pour la suivante dans la même zone (pas dans une autre).
+    if (zone) {
+      const used = Object.fromEntries(
+        binLines.map((l) => [l.destinationId, binOf(l.destinationId).trim()]).filter(([, v]) => v),
+      );
+      setRecentBins((prev) => ({ ...prev, [zone.id]: { ...prev[zone.id], ...used } }));
+    }
+    setBinNumbers({});
     setProduct(null);
     setMethod(null);
     setQuantity("");
@@ -1556,7 +1573,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
               <>
                 <dt className="text-slate-500">Lots et DLC</dt>
                 <dd>
-                  {lotsSummary(lotLines, today, unitLabel(net.unitCode)) ?? (
+                  {lotsSummary(lotLines, today, unitLabel(net.unitCode), net.quantity) ?? (
                     <span className="text-slate-500">Non indiqués</span>
                   )}
                   {photos.length > 0 && (
@@ -1739,7 +1756,9 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
                 ) : (
                   <p className="text-sm text-slate-600">
                     Pertes du {frDate(periodStart)} au {frDate(occurredOn)} : réparties à parts égales sur{" "}
-                    {lossDays(occurredOn, periodStart).length} jours dans les statistiques.
+                    {lossDays(occurredOn, periodStart).length} jour
+                    {lossDays(occurredOn, periodStart).length > 1 ? "s" : ""} dans les statistiques, sans le samedi ni
+                    le dimanche.
                   </p>
                 )}
               </>

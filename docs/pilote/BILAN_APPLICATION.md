@@ -54,7 +54,7 @@ Stockage : seulement matière première ou encas, fournisseur facultatif (connu 
 aussitôt à la liste, « à valider » par l'administration.
 
 **N° de lot et DLC** (Réception, Stockage) : photos de l'étiquette (4 au plus, gardées 3 mois), une ligne par lot ou
-DLC avec sa quantité, « Mettre le reste », total = quantité de la perte. DLC au clavier numérique (« 251126 »).
+DLC avec sa quantité (une laissée vide prend le reste), ou « Non visible » (produit décartonné, refilmé). DLC au clavier numérique (« 251126 »).
 Lot et DLC tapés à la main pour l'instant (lecture automatique possible plus tard).
 
 ### Causes par zone (base locale au 23/11)
@@ -141,7 +141,7 @@ Rangée en 6 familles, de la plus utilisée à la plus rare :
 | **3. Produits et achats** | Produits (articles saisis à la main, saisies hors liste, fiches : prix datés, colis, lieu, famille d'encas) · Fournisseurs (à valider, renommer) · Lieux de stockage des matières | Au fil de l'eau |
 | **4. Équipes, comptes et calendrier** | Comptes et leurs zones · Équipes par semaine · Jours de production (fériés, samedis) | Ponctuellement |
 | **5. Coûts et environnement** | Emballages et consommables · Main-d'œuvre · Facteurs d'émission (CO2e) · Rattachement des ingrédients | Quand les coûts changent, après chaque tome |
-| **6. Alertes et contrôle** | Seuils des alertes · Journal d'audit | Ponctuellement |
+| **6. Alertes et contrôle** | Alertes : mise en service et seuils · Journal d'audit | Ponctuellement |
 
 Chaque semaine aussi : lire les alertes (accueil) et la **Synthèse de la semaine** pour la réunion de production.
 
@@ -166,7 +166,7 @@ Chaque semaine aussi : lire les alertes (accueil) et la **Synthèse de la semain
 ## Ce qui reste à faire ou à décider
 
 **Mise en ligne (à partir du 8 décembre)**, dans l'ordre, après une sauvegarde :
-1. pousser les commits, puis passer les migrations **0014 à 0047** (GitHub → Actions → « Base de données ») ;
+1. pousser les commits, puis passer les migrations **0014 à 0050** (GitHub → Actions → « Base de données ») ;
 2. Administration → Produits → « Compléter depuis les tomes importés » ;
 3. réimporter les semaines dont le tome a été importé avant le 19/11 (composition des plats manquante) ;
 4. déposer le ZIP des bons de commande du Drive ;

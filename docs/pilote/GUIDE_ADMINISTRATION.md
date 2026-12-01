@@ -11,7 +11,7 @@ La page **Administration** est rangée en 6 familles (pastilles en haut pour y a
 4. **Équipes, comptes et calendrier** — Comptes · Équipes par semaine · Jours de production.
 5. **Coûts et environnement** — Emballages et consommables · Main-d'œuvre · Facteurs d'émission (CO2e) ·
    Rattachement des ingrédients.
-6. **Alertes et contrôle** — Seuils des alertes · Journal d'audit.
+6. **Alertes et contrôle** — Alertes : mise en service et seuils · Journal d'audit.
 
 ## Chaque semaine
 
@@ -44,7 +44,10 @@ Semaine de production du jeudi au mercredi : **S** = semaine en cours, **S-1** =
   reconnexion de l'équipe. **Zones** : sous chaque compte, cocher les zones où il saisit ses pertes et dont il voit
   les résultats (les autres zones restent visibles, grisées). Par défaut : une équipe en Cuisine/production, un
   responsable de zone ses zones, les autres profils toutes les zones.
-- **Seuils des alertes** (Administration → Seuils des alertes) : dépassement (50 %), minimum (5 kg), semaines de
+- **Mise en service des alertes** (Administration → Alertes : mise en service et seuils) : **hors service** tant
+  qu'aucune date n'est fixée, rien n'est calculé ni affiché (ni « saisie incomplète », ni alertes d'analyse). Fixer la
+  date au lancement officiel ; « Mettre hors service » les masque de nouveau.
+- **Seuils des alertes** (même page) : dépassement (50 %), minimum (5 kg), semaines de
   suite (3), tendance stable (10 %).
 - **Facteurs CO2e** (Administration → Facteurs d'émission) : valider les familles, rattacher les nouveaux
   ingrédients Melba (filtre « À rattacher » après chaque nouveau tome).

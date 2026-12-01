@@ -146,8 +146,8 @@ const FAMILIES: { id: string; title: string; text: string; entries: Entry[] }[] 
     entries: [
       {
         href: "/admin/alertes",
-        title: "Seuils des alertes",
-        text: "Pertes inhabituelles, causes récurrentes, tendance stable",
+        title: "Alertes : mise en service et seuils",
+        text: "Date de lancement (hors service avant), pertes inhabituelles, causes récurrentes, tendances",
       },
       { href: "/journal", title: "Journal d'audit", text: "Qui a fait quoi et quand, avant et après" },
     ],

@@ -5,7 +5,7 @@ PDF A4 prêts à imprimer, produits depuis les fichiers HTML de ce dossier (feui
 | PDF | Pour qui | Pages |
 |---|---|---|
 | `fiche-equipes.pdf` | Équipes (près de chaque tablette) | 2 (recto-verso) |
-| `guide-administration.pdf` | Administration | 3 |
+| `guide-administration.pdf` | Administration | 4 |
 | `bilan-application.pdf` | Administration : état de l'application, toutes ses fonctions et options, ce qui reste à faire (depuis docs/pilote/BILAN_APPLICATION.md) | 6 |
 | `fiche-principe.pdf` | Tout le monde : à quoi sert l'application, le chemin d'une perte, ce qu'elle calcule et comment, statistiques, alertes, qui fait quoi | 3 |
 | `fiche-reception.pdf` | Zone 1, Réception : le poste, les étapes de saisie, les causes, les calculs (colis, prix, retour fournisseur, fournisseur, plusieurs jours), bonnes pratiques | 3 |

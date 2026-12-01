@@ -1,5 +1,5 @@
 # Évaluation quotidienne des alertes « saisie incomplète » et des alertes d'analyse des semaines terminées, après la fin de l'équipe H (20h45).
-# Secret : DATABASE_URL_DIRECT. Variable du dépôt : ALERTES_DEBUT (vide = aucune alerte).
+# Secret : DATABASE_URL_DIRECT. Date de mise en service : Administration → Alertes (vide = aucune alerte).
 name: Alertes quotidiennes
 on:
   schedule:
@@ -29,4 +29,3 @@ jobs:
         if: steps.config.outputs.ok == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
-          ALERTES_DEBUT: ${{ vars.ALERTES_DEBUT }}

@@ -10,6 +10,7 @@ import { lossDays } from "@/domain/periode-perte";
 import { addDays, type LocalDate, toProductionLocalDate } from "@/domain/semaine-production";
 import { writeAudit } from "@/modules/audit/audit";
 import { type AuthUser, can, requirePermission } from "@/modules/auth/permissions";
+import { loadAlertsStartDate } from "./reglages";
 
 /** Période revue à chaque évaluation : couvre le délai de 7 jours laissé aux équipes, avec une marge. */
 const LOOKBACK_DAYS = 21;
@@ -23,12 +24,6 @@ export interface EvaluationOptions {
 export interface EvaluationResult {
   created: number;
   regularized: number;
-}
-
-/** Date de mise en service lue dans l'environnement (ALERTES_DEBUT=AAAA-MM-JJ). */
-export function alertsStartDateFromEnv(): LocalDate | null {
-  const value = process.env.ALERTES_DEBUT?.trim();
-  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
 
 export async function evaluateMissingDeclarations(db: Db, options: EvaluationOptions): Promise<EvaluationResult> {
@@ -157,6 +152,9 @@ export async function listAlerts(db: Db, user: AuthUser, options: { onlyActive?:
       ? eq(s.missingDeclarationAlerts.teamId, user.teamId)
       : null;
   if (scope === null) return [];
+  // Hors service tant que l'application n'est pas lancée (décision du 01/12/2026) : rien n'est affiché.
+  const start = await loadAlertsStartDate(db);
+  if (!start) return [];
   return db
     .select({
       id: s.missingDeclarationAlerts.id,
@@ -178,7 +176,13 @@ export async function listAlerts(db: Db, user: AuthUser, options: { onlyActive?:
     .from(s.missingDeclarationAlerts)
     .innerJoin(s.teams, eq(s.missingDeclarationAlerts.teamId, s.teams.id))
     .innerJoin(s.productionWeeks, eq(s.missingDeclarationAlerts.productionWeekId, s.productionWeeks.id))
-    .where(and(scope, options.onlyActive ? eq(s.missingDeclarationAlerts.status, "active") : undefined))
+    .where(
+      and(
+        scope,
+        gte(s.missingDeclarationAlerts.firstDay, start),
+        options.onlyActive ? eq(s.missingDeclarationAlerts.status, "active") : undefined,
+      ),
+    )
     .orderBy(desc(s.missingDeclarationAlerts.lastDay), asc(s.teams.displayOrder));
 }
 

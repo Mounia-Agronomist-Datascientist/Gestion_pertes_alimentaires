@@ -8,14 +8,14 @@
  * - équipe : les alertes qui la concernent (son équipe, ses plats d'après le plan).
  * « Vu » se note par compte ; la première lecture fige l'alerte dans l'historique.
  */
-import { and, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import * as s from "@/db/schema";
 import type { Db } from "@/db/types";
 import type { AlertSettings } from "@/domain/pertes-inhabituelles";
 import { writeAudit } from "@/modules/audit/audit";
 import { type AuthUser, can, ForbiddenError, requirePermission } from "@/modules/auth/permissions";
-import { loadAlertSettings } from "./reglages";
+import { loadAlertSettings, loadAlertsStartDate } from "./reglages";
 
 /** Condition de visibilité ; null : aucune alerte pour ce compte. */
 function visibility(user: AuthUser): SQL | undefined | null {
@@ -56,6 +56,9 @@ export async function listLossAlerts(
 ): Promise<LossAlertView[]> {
   const scope = visibility(user);
   if (scope === null) return [];
+  // Hors service tant que l'application n'est pas lancée (décision du 01/12/2026).
+  const start = await loadAlertsStartDate(db);
+  if (!start) return [];
   const a = s.lossAlerts;
   const rows = await db
     .select({
@@ -77,7 +80,13 @@ export async function listLossAlerts(
     .from(a)
     .innerJoin(s.productionWeeks, eq(s.productionWeeks.id, a.productionWeekId))
     .leftJoin(s.lossAlertViews, and(eq(s.lossAlertViews.alertId, a.id), eq(s.lossAlertViews.userId, user.id)))
-    .where(and(scope, options.unseenOnly ? isNull(s.lossAlertViews.seenAt) : undefined))
+    .where(
+      and(
+        scope,
+        gte(s.productionWeeks.startDate, start),
+        options.unseenOnly ? isNull(s.lossAlertViews.seenAt) : undefined,
+      ),
+    )
     .orderBy(desc(s.productionWeeks.startDate), a.kind, sql`${a.rate} desc nulls first`, a.label)
     .limit(options.limit ?? 200);
   return rows.map(({ year, number, seenAt, ...r }) => ({ ...r, week: { year, number }, seen: seenAt != null }));
