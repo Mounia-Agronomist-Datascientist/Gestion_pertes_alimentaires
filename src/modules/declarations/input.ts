@@ -153,6 +153,8 @@ export const declarationInputSchema = z
           /** N° de lot ou DLC non visibles sur le produit (décision du 01/12/2026). */
           lotHidden: z.boolean().optional(),
           dlcHidden: z.boolean().optional(),
+          /** DLC donnée en mois et année seulement : dernier jour du mois (décision du 03/12/2026). */
+          dlcMonth: z.boolean().optional(),
         }),
       )
       .max(MAX_LOT_LINES)

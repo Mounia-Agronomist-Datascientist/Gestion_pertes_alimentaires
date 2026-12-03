@@ -34,32 +34,68 @@ export interface LotLine {
    */
   lotHidden?: boolean;
   dlcHidden?: boolean;
+  /**
+   * DLC (DDM) donnée en mois et année seulement (« 05/26 ») : `dlc` est alors le dernier jour du mois
+   * (décision du 03/12/2026).
+   */
+  dlcMonth?: boolean;
 }
+
+/**
+ * Façon dont la DLC est écrite sur le produit (décision du 03/12/2026) : française (JJ/MM/AA), anglaise ou
+ * américaine (MM/JJ/AA), ou mois et année seulement (MM/AA, « à consommer de préférence avant fin… »).
+ */
+export type DlcFormat = "fr" | "en" | "mois";
+
+export const DLC_FORMATS: { value: DlcFormat; label: string; placeholder: string }[] = [
+  { value: "fr", label: "JJ/MM/AA", placeholder: "JJ/MM/AA" },
+  { value: "en", label: "MM/JJ/AA (anglais)", placeholder: "MM/JJ/AA" },
+  { value: "mois", label: "MM/AA (mois)", placeholder: "MM/AA" },
+];
 
 export class LotError extends Error {}
 
-/**
- * DLC tapée au clavier numérique : « 25/11/26 », « 25/11/2026 », « 251126 », ou « 25/11 » (année : la prochaine
- * date à venir ou de moins de 6 mois). Renvoie AAAA-MM-JJ, ou null si la date n'existe pas.
- */
-export function parseDlc(text: string, today: string): string | null {
+/** Parties d'une date tapée : séparées par « / », « . » ou « - », sinon découpées dans les chiffres. */
+function dlcParts(text: string, format: DlcFormat): string[] {
+  if (/[/.-]/.test(text))
+    return text
+      .split(/[/.-]/)
+      .map((p) => p.trim())
+      .filter(Boolean);
   const digits = text.replace(/\D/g, "");
-  const parts =
-    text.includes("/") || text.includes(".") || text.includes("-")
-      ? text
-          .split(/[/.-]/)
-          .map((p) => p.trim())
-          .filter(Boolean)
-      : digits.length === 4
-        ? [digits.slice(0, 2), digits.slice(2, 4)]
-        : digits.length === 6
-          ? [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
-          : digits.length === 8
-            ? [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
-            : [];
-  if (parts.length < 2 || parts.length > 3 || parts.some((p) => !/^\d+$/.test(p))) return null;
-  const day = Number(parts[0]);
-  const month = Number(parts[1]);
+  if (format === "mois") return digits.length === 4 || digits.length === 6 ? [digits.slice(0, 2), digits.slice(2)] : [];
+  return digits.length === 4
+    ? [digits.slice(0, 2), digits.slice(2, 4)]
+    : digits.length === 6 || digits.length === 8
+      ? [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
+      : [];
+}
+
+function fullYear(y: string): number {
+  return y.length === 2 ? 2000 + Number(y) : y.length === 4 ? Number(y) : NaN;
+}
+
+/**
+ * DLC tapée au clavier numérique, selon la façon dont elle est écrite sur le produit (décision du 03/12/2026) :
+ * - « fr » : « 25/11/26 », « 25/11/2026 », « 251126 », ou « 25/11 » (année : la prochaine date à venir ou de moins
+ *   de 6 mois) ;
+ * - « en » : mois puis jour, « 11/25/26 », « 112526 », « 11/25 » ;
+ * - « mois » : « 05/26 », « 05/2026 », « 0526 » → dernier jour du mois.
+ * Renvoie AAAA-MM-JJ, ou null si la date n'existe pas.
+ */
+export function parseDlc(text: string, today: string, format: DlcFormat = "fr"): string | null {
+  const parts = dlcParts(text, format);
+  if (parts.some((p) => !/^\d+$/.test(p))) return null;
+  if (format === "mois") {
+    if (parts.length !== 2) return null;
+    const month = Number(parts[0]);
+    const year = fullYear(parts[1]!);
+    if (month < 1 || month > 12) return null;
+    return isoDate(year, month, new Date(Date.UTC(year, month, 0)).getUTCDate());
+  }
+  if (parts.length < 2 || parts.length > 3) return null;
+  const [first, second] = [Number(parts[0]), Number(parts[1])];
+  const [day, month] = format === "en" ? [second, first] : [first, second];
   const todayYear = Number(today.slice(0, 4));
   let year: number;
   if (parts[2] == null) {
@@ -68,8 +104,7 @@ export function parseDlc(text: string, today: string): string | null {
     const candidate = isoDate(year, month, day);
     if (candidate && monthsBetween(today, candidate) < -6) year += 1;
   } else {
-    const y = parts[2];
-    year = y.length === 2 ? 2000 + Number(y) : y.length === 4 ? Number(y) : NaN;
+    year = fullYear(parts[2]);
   }
   return isoDate(year, month, day);
 }
@@ -85,10 +120,10 @@ function monthsBetween(from: string, to: string): number {
   return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / (30.44 * 86_400_000);
 }
 
-/** « 2026-11-25 » → « 25/11/2026 ». */
-export function formatDlc(iso: string): string {
+/** « 2026-11-25 » → « 25/11/2026 » ; DLC en mois seulement : « fin 05/2026 ». */
+export function formatDlc(iso: string, monthOnly = false): string {
   const [y, m, d] = iso.split("-");
-  return `${d}/${m}/${y}`;
+  return monthOnly ? `fin ${m}/${y}` : `${d}/${m}/${y}`;
 }
 
 /**
@@ -103,6 +138,7 @@ export function validateLots(total: number, lines: readonly LotLine[]): LotLine[
     const line: LotLine = { lotNumber, dlc, quantity: roundQuantity(l.quantity) };
     if (!lotNumber && l.lotHidden) line.lotHidden = true;
     if (!dlc && l.dlcHidden) line.dlcHidden = true;
+    if (dlc && l.dlcMonth) line.dlcMonth = true;
     return line;
   });
   for (const l of cleaned) {
@@ -143,9 +179,9 @@ export function quantitiesWithRest(total: number, typed: readonly (number | null
 }
 
 /** Résumé d'un lot : « Lot A123 · DLC 25/11/2026 ». */
-export function lotLabel(l: Pick<LotLine, "lotNumber" | "dlc" | "lotHidden" | "dlcHidden">): string {
+export function lotLabel(l: Pick<LotLine, "lotNumber" | "dlc" | "lotHidden" | "dlcHidden" | "dlcMonth">): string {
   return [
     l.lotNumber ? `Lot ${l.lotNumber}` : l.lotHidden ? "Lot non visible" : "Lot non indiqué",
-    l.dlc ? `DLC ${formatDlc(l.dlc)}` : l.dlcHidden ? "DLC non visible" : "DLC non indiquée",
+    l.dlc ? `DLC ${formatDlc(l.dlc, l.dlcMonth)}` : l.dlcHidden ? "DLC non visible" : "DLC non indiquée",
   ].join(" · ");
 }

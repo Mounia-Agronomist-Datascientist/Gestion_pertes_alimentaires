@@ -113,6 +113,7 @@ des pertes par zone.
 | Ratios | Pertes rapportées à la production prévue (plan) et réelle (Décompte barquettes) |
 | Synthèse de la semaine | Résumé imprimable (2 à 3 pages) : anneaux en € et en kg par zone, cause, produit ; plus fortes hausses ; 12 semaines |
 | Valorisation | Pertes avec ou sans recette (ventes, dons), part récupérée ; ventes TGTG, flash, Linkee |
+| DLC restante | Jours de DLC qu'il restait aux produits jetés en Réception et Stockage ; produits à cuisiner plutôt qu'à jeter |
 | Alchimistes | Nos kg déclarés face aux pesées des Alchimistes, écarts |
 | Environnement | CO2e des pertes (par la recette Melba et les facteurs Agribalyse validés) |
 | Rapports PDF | Hebdomadaire, mensuel, annuel, valorisation, environnemental |

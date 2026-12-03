@@ -72,4 +72,19 @@ describe("lots et DLC (règle R37)", () => {
     expect(quantitiesWithRest(10, [12, undefined])).toEqual([12, -2]);
     expect(quantitiesWithRest(10, [4, 6])).toEqual([4, 6]);
   });
+
+  it("DLC écrite à l'anglaise (MM/JJ/AA) ou en mois et année (MM/AA) : décision du 03/12/2026", () => {
+    const today = "2026-12-03";
+    expect(parseDlc("12/25/26", today, "en")).toBe("2026-12-25");
+    expect(parseDlc("122526", today, "en")).toBe("2026-12-25");
+    expect(parseDlc("01/05", today, "en")).toBe("2027-01-05");
+    expect(parseDlc("12/25/26", today)).toBeNull(); // pas de 25e mois en français
+    expect(parseDlc("05/26", today, "mois")).toBe("2026-05-31");
+    expect(parseDlc("0227", today, "mois")).toBe("2027-02-28");
+    expect(parseDlc("02/2028", today, "mois")).toBe("2028-02-29");
+    expect(parseDlc("13/26", today, "mois")).toBeNull();
+    expect(formatDlc("2026-05-31", true)).toBe("fin 05/2026");
+    const [line] = validateLots(2, [{ lotNumber: "A", dlc: "2026-05-31", quantity: 2, dlcMonth: true }]);
+    expect(lotLabel(line!)).toBe("Lot A · DLC fin 05/2026");
+  });
 });

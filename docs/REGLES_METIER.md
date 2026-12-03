@@ -869,3 +869,24 @@ Zone « Produits finis (salle des cartons) » (Conditionnement), aux deux postes
   statistiques (Valorisation, registre des dons) que les fichiers. Personnel et barquettes jetées : sur la page
   seulement pour l'instant.
 
+## R51 — Écriture de la DLC et DLC restante des produits jetés (03/12/2026)
+
+- **Écriture de la DLC** (étape « N° de lot et DLC », Réception et Stockage) : sous chaque DLC, on choisit comment elle
+  est écrite sur le produit, selon son origine :
+  - **JJ/MM/AA** (français, par défaut) ;
+  - **MM/JJ/AA** (anglais ou américain) ;
+  - **MM/AA** (mois et année seulement, souvent une DDM). La DLC retenue est alors le **dernier jour du mois** ; la perte
+    garde « DLC fin 05/2026 ».
+  Une date impossible en français mais lisible à l'anglaise (« 12/25/26 ») : l'application propose « Lire en
+  anglais ». La date comprise s'affiche en toutes lettres sous la case. Un nouveau lot reprend l'écriture du précédent.
+- **DLC restante** (Statistiques → onglet « DLC restante ») : pour chaque lot dont la DLC est notée, **DLC − jour où le
+  produit est jeté** (la date de la perte ; pour une perte de plusieurs jours, le dernier jour). Kg et euros d'une
+  perte à plusieurs lots répartis selon la quantité de chaque lot. Pertes alimentaires de la Réception et du Stockage
+  converties en kg, sans les retours fournisseur.
+  - Indicateurs : part des kg **encore dans leur DLC** le jour jeté (0 jour ou plus), part avec **au moins 1 jour**,
+    **écart moyen** (en jours, pondéré par les kg), part des pertes dont la DLC est notée ; tranches : dépassée, le jour
+    même, 1, 2, 3, 4 à 7, plus de 7 jours ; les 10 produits jetés encore dans leur DLC les plus lourds.
+  - Les parts portent sur les kg dont la DLC est notée (lot sans DLC, DLC non visible, perte sans lot : DLC inconnue).
+  - Lecture : une **sous-recette cuisinée se garde 3 jours** à partir de sa fabrication, **au frais et couverte**
+    (règle de l'entreprise) ; un produit jeté encore dans sa DLC aurait pu être cuisiné. L'application ne le décide
+    pas : à vérifier au cas par cas (produit entamé, chaîne du froid, DDM plutôt que DLC).

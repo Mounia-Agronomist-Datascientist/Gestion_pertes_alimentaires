@@ -5,7 +5,7 @@
 > La même information, lisible par un programme : [progress.yaml](progress.yaml).
 > **Mettre à jour les deux fichiers à chaque commit d'étape.**
 
-Dernière mise à jour : **01/12/2026** — dernier commit : `Retours de l'essai en Réception (migration 0050)`
+Dernière mise à jour : **03/12/2026** — dernier commit : `DLC : écriture française, anglaise ou en mois ; DLC restante des produits jetés`
 
 ## En ce moment
 

@@ -195,18 +195,28 @@ test("Réception, plusieurs pertes : poubelle et période reprises, lot non visi
   await page.getByRole("textbox", { name: "N° de lot", exact: true }).fill("L1");
   await page.getByRole("button", { name: "+ Ajouter un autre lot ou une autre DLC" }).click();
   await page.getByRole("textbox", { name: "N° de lot 2", exact: true }).fill("L2");
+  // DLC écrite en mois et année sur le 1er lot, à l'anglaise sur le 2e (décision du 03/12/2026).
+  await page.getByRole("group", { name: "Écriture de la DLC 1" }).getByRole("button", { name: "MM/AA (mois)" }).click();
+  await page.getByRole("textbox", { name: "DLC 1", exact: true }).fill("0527");
+  await expect(page.getByText(/Fin mai 2027/)).toBeVisible();
+  await page.getByRole("textbox", { name: "DLC 2", exact: true }).fill("12/25/26");
+  await page.getByRole("button", { name: /Lire en anglais : 25 décembre 2026/ }).click();
   await page.getByLabel("Quantité du lot 1").fill("4");
   await expect(page.getByText("= 6 kg, le reste")).toBeVisible();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: /Cassé \/ ouvert pendant la manipulation/ }).click();
   await page.getByRole("button", { name: /^Les Alchimistes/ }).click();
-  await expect(page.getByText(/Lot L1 : 4 kg ; Lot L2 : 6 kg/)).toBeVisible();
+  await expect(page.getByText(/Lot L1 · DLC fin 05\/2027 : 4 kg ; Lot L2 · DLC 25\/12\/2026 : 6 kg/)).toBeVisible();
   await expect(page.getByLabel("N° de poubelle")).toHaveValue("4321");
   await expect(page.getByLabel("Pertes de plusieurs jours, jetées en une fois")).toBeChecked();
   await expect(page.getByLabel(/Depuis le \(premier jour\)/)).toHaveValue("2026-11-20");
   await page.getByRole("button", { name: "Ajouter à la liste" }).click();
   await page.getByRole("button", { name: "Valider les 2 pertes" }).click();
   await expect(page.getByText("2 pertes enregistrées")).toBeVisible();
+
+  // Statistiques : jours de DLC restants des produits jetés.
+  await page.goto("/statistiques/dlc");
+  await expect(page.getByRole("heading", { name: /DLC restante des produits jetés/ })).toBeVisible();
 });
 
 test("les répartitions s'affichent en anneau, avec le total au centre et la légende", async ({ page }) => {

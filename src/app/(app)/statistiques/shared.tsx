@@ -71,6 +71,7 @@ export function StatsTabs({
     | "environnement"
     | "alchimistes"
     | "fournisseurs"
+    | "dlc"
     | "objectifs"
     | "rapports";
 }) {
@@ -119,6 +120,9 @@ export function StatsTabs({
       </Link>
       <Link className={chip(active === "fournisseurs")} href={statsHref("/statistiques/fournisseurs", ctx)}>
         Fournisseurs
+      </Link>
+      <Link className={chip(active === "dlc")} href={statsHref("/statistiques/dlc", ctx)}>
+        DLC restante
       </Link>
       <Link className={chip(active === "valorisation")} href={statsHref("/statistiques/valorisation", ctx)}>
         Valorisation

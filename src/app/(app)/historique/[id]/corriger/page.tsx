@@ -132,7 +132,9 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
     comment: d.comment ?? "",
     lotLines: (d.lots ?? []).map((l) => ({
       lotNumber: l.lotNumber ?? "",
-      dlc: l.dlc ? formatDlc(l.dlc) : "",
+      // Rouverte au format français, ou en mois et année (« 05/2026 ») si elle a été notée ainsi.
+      dlc: l.dlc ? (l.dlcMonth ? formatDlc(l.dlc, true).replace("fin ", "") : formatDlc(l.dlc)) : "",
+      dlcFormat: l.dlcMonth ? ("mois" as const) : ("fr" as const),
       quantity: String(l.quantity).replace(".", ","),
       lotHidden: l.lotHidden ?? false,
       dlcHidden: l.dlcHidden ?? false,

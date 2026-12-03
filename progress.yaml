@@ -1,8 +1,8 @@
 # Avancement du projet, lisible par un programme (même contenu que progress.md).
 # Détail historique : docs/SUIVI.md. Mettre à jour à chaque commit d'étape.
 
-mise_a_jour: 2026-12-01
-dernier_commit: "Retours de l'essai en Réception : alertes hors service avant le lancement, poubelle et période reprises, week-end non compté, lot non visible, reste calculé (migration 0050)"
+mise_a_jour: 2026-12-03
+dernier_commit: "DLC : écriture française, anglaise ou en mois ; statistique de la DLC restante des produits jetés"
 
 en_cours:
   phase: 6

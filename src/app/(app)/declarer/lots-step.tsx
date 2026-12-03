@@ -6,6 +6,8 @@
  */
 import { useRef, useState } from "react";
 import {
+  DLC_FORMATS,
+  type DlcFormat,
   formatDlc,
   lotRemaining,
   MAX_LOT_LINES,
@@ -25,6 +27,8 @@ export interface LotLineText {
   /** N° de lot ou DLC non visibles sur le produit (décartonné, refilmé… ; décision du 01/12/2026). */
   lotHidden?: boolean;
   dlcHidden?: boolean;
+  /** Façon dont la DLC est écrite sur le produit (décision du 03/12/2026) ; française par défaut. */
+  dlcFormat?: DlcFormat;
 }
 
 /** Photo déjà enregistrée (`photoId`) ou prise sur l'appareil (`dataUrl`) ; `src` sert à l'aperçu. */
@@ -38,6 +42,7 @@ const EMPTY_LINE: LotLineText = { lotNumber: "", dlc: "", quantity: "" };
 const numberFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
 const fmt = (n: number) => numberFormat.format(n);
 const longDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const monthYear = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
 
 function parseNumber(value: string): number | null {
   const n = Number.parseFloat(value.replace(",", ".").trim());
@@ -61,11 +66,18 @@ export function lotQuantities(lines: readonly LotLineText[], total: number): (nu
   );
 }
 
-/** Met les barres au fil de la frappe : « 251126 » → « 25/11/26 ». */
-function formatDlcTyping(raw: string): string {
+/** Met les barres au fil de la frappe : « 251126 » → « 25/11/26 » ; en mois : « 0526 » → « 05/26 ». */
+function formatDlcTyping(raw: string, format: DlcFormat = "fr"): string {
+  if (format === "mois") {
+    const digits = raw.replace(/\D/g, "").slice(0, 6);
+    return [digits.slice(0, 2), digits.slice(2)].filter(Boolean).join("/");
+  }
   const digits = raw.replace(/\D/g, "").slice(0, 8);
   return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("/");
 }
+
+const formatOf = (l: LotLineText): DlcFormat => l.dlcFormat ?? "fr";
+const dlcOf = (l: LotLineText, today: string) => (dlcShown(l) ? parseDlc(l.dlc, today, formatOf(l)) : null);
 
 /** Lignes envoyées au serveur : une seule ligne porte toute la quantité. */
 export function lotsPayload(lines: readonly LotLineText[], total: number, today: string) {
@@ -73,10 +85,11 @@ export function lotsPayload(lines: readonly LotLineText[], total: number, today:
   const quantities = lotQuantities(lines, total);
   return filled.map((l, i) => ({
     lotNumber: lotShown(l) ? l.lotNumber.trim() : null,
-    dlc: dlcShown(l) ? parseDlc(l.dlc, today) : null,
+    dlc: dlcOf(l, today),
     quantity: quantities[i] ?? 0,
     ...(l.lotHidden && !lotShown(l) ? { lotHidden: true } : {}),
     ...(l.dlcHidden && !dlcShown(l) ? { dlcHidden: true } : {}),
+    ...(dlcShown(l) && formatOf(l) === "mois" ? { dlcMonth: true } : {}),
   }));
 }
 
@@ -92,10 +105,10 @@ export function lotsSummary(
   const quantities = lotQuantities(lines, total);
   return filled
     .map((l, i) => {
-      const dlc = dlcShown(l) ? parseDlc(l.dlc, today) : null;
+      const dlc = dlcOf(l, today);
       const parts = [
         lotShown(l) ? `Lot ${l.lotNumber.trim()}` : l.lotHidden ? "Lot non visible" : null,
-        dlc ? `DLC ${formatDlc(dlc)}` : l.dlcHidden ? "DLC non visible" : null,
+        dlc ? `DLC ${formatDlc(dlc, formatOf(l) === "mois")}` : l.dlcHidden ? "DLC non visible" : null,
       ];
       const q = quantities[i];
       return parts.filter(Boolean).join(" · ") + (filled.length > 1 && q != null ? ` : ${fmt(q)} ${unitLabel}` : "");
@@ -168,7 +181,7 @@ export function LotsStep({
         quantities.map((q) => ({ quantity: q ?? 0 })),
       )
     : 0;
-  const badDlc = lines.some((l) => dlcShown(l) && !parseDlc(l.dlc, today));
+  const badDlc = lines.some((l) => dlcShown(l) && !dlcOf(l, today));
   const missingQuantity = several && filled.some((_, i) => !(quantities[i]! > 0));
   const splitWrong = several && filled.length > 0 && Math.abs(remaining) > 0.001;
   const blocked = badDlc || missingQuantity || splitWrong;
@@ -262,7 +275,10 @@ export function LotsStep({
 
       <ul className="flex flex-col gap-3">
         {lines.map((l, i) => {
-          const dlc = dlcShown(l) ? parseDlc(l.dlc, today) : null;
+          const dlc = dlcOf(l, today);
+          const format = formatOf(l);
+          // Illisible en français mais lisible en anglais (« 11/25/26 ») : on propose le format anglais.
+          const englishGuess = format === "fr" && dlcShown(l) && !dlc ? parseDlc(l.dlc, today, "en") : null;
           const fi = filled.indexOf(l);
           const isAuto = fi >= 0 && fi === autoIndex;
           return (
@@ -314,10 +330,10 @@ export function LotsStep({
                       <input
                         className="field"
                         inputMode="numeric"
-                        placeholder="JJ/MM/AA"
+                        placeholder={DLC_FORMATS.find((f) => f.value === format)!.placeholder}
                         value={l.dlc}
                         aria-label={several ? `DLC ${i + 1}` : "DLC"}
-                        onChange={(e) => update(i, { dlc: formatDlcTyping(e.target.value) })}
+                        onChange={(e) => update(i, { dlc: formatDlcTyping(e.target.value, format) })}
                       />
                       {!l.dlc.trim() && (
                         <HideButton
@@ -329,11 +345,49 @@ export function LotsStep({
                   )}
                 </div>
               </div>
+              {!l.dlcHidden && (
+                <div
+                  className="flex flex-wrap items-center gap-1"
+                  role="group"
+                  aria-label={several ? `Écriture de la DLC ${i + 1}` : "Écriture de la DLC"}
+                >
+                  <span className="text-xs text-slate-600">Écrite sur le produit :</span>
+                  {DLC_FORMATS.map((f) => (
+                    <button
+                      key={f.value}
+                      type="button"
+                      aria-pressed={format === f.value}
+                      className={`rounded-full border px-2 py-1 text-xs font-medium ${format === f.value ? "border-brun-700 bg-brun-700 text-white" : "border-slate-300 bg-white text-slate-700"}`}
+                      onClick={() => update(i, { dlcFormat: f.value, dlc: formatDlcTyping(l.dlc, f.value) })}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {dlcShown(l) &&
                 (dlc ? (
-                  <span className="text-sm text-slate-600">{longDate.format(new Date(`${dlc}T12:00:00Z`))}</span>
+                  <span className="text-sm text-slate-600">
+                    {format === "mois"
+                      ? `Fin ${monthYear.format(new Date(`${dlc}T12:00:00Z`))} (jusqu'au ${longDate.format(new Date(`${dlc}T12:00:00Z`))})`
+                      : longDate.format(new Date(`${dlc}T12:00:00Z`))}
+                  </span>
                 ) : (
-                  <span className="text-sm text-red-700">Date inconnue : JJ/MM/AA</span>
+                  <span className="text-sm text-red-700">
+                    Date inconnue : {DLC_FORMATS.find((f) => f.value === format)!.placeholder}
+                    {englishGuess && (
+                      <>
+                        {" "}
+                        <button
+                          type="button"
+                          className="font-medium text-rouge-700 underline"
+                          onClick={() => update(i, { dlcFormat: "en" })}
+                        >
+                          Lire en anglais : {longDate.format(new Date(`${englishGuess}T12:00:00Z`))}
+                        </button>
+                      </>
+                    )}
+                  </span>
                 ))}
               {several && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -367,7 +421,7 @@ export function LotsStep({
         <button
           type="button"
           className="self-start font-medium text-rouge-700 underline"
-          onClick={() => onLinesChange([...lines, { ...EMPTY_LINE }])}
+          onClick={() => onLinesChange([...lines, { ...EMPTY_LINE, dlcFormat: lines.at(-1)?.dlcFormat }])}
         >
           + Ajouter un autre lot ou une autre DLC
         </button>
