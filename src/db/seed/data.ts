@@ -70,7 +70,7 @@ export const ZONES = [
   },
   {
     code: "CONDITIONNEMENT",
-    name: "Conditionnement",
+    name: "Produits semi-finis / Logistique",
     teamMode: "zone",
     subzones: [
       { code: "CON_BARQUETTES", name: "Conditionnement des barquettes" },

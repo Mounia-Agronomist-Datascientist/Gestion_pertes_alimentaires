@@ -687,7 +687,7 @@ Migration 0039 ; les pertes déjà enregistrées gardent leur cause.
 
 ## R40 — Quantités en salle des cartons (24/11/2026)
 
-Zone « Produits finis (salle des cartons) » (Conditionnement), aux deux postes : barquettes jetées et encas jetés.
+Zone « Produits semi-finis / Logistique » (ancienne « Produits finis (salle des cartons) », renommée le 03/12/2026, migration 0054 ; code CONDITIONNEMENT), aux deux postes : barquettes jetées et encas jetés.
 
 - **Comme en Réception**, dans cet ordre : **1. Nombre de barquettes** (pour un plat) ou **1. Nombre d'encas** (pour
   un encas), **2. Pesée à la balance**, **3. Estimation**. En **kg seulement** (ni g, ni L, ni mL) ; plus de gastros

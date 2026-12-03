@@ -307,8 +307,8 @@ test("salle des cartons : une perte de barquettes répartie entre deux causes et
   await login(page, "admin");
   const product = unique("Plat test");
   await page.getByRole("link", { name: /Déclarer une perte/ }).click();
-  // Noms de la base de test : « 4. Conditionnement », « Conditionnement des barquettes ».
-  await page.getByRole("button", { name: /4\. (Conditionnement|Produits finis)/ }).click();
+  // Noms de la base de test : « 4. Produits semi-finis / Logistique », « Conditionnement des barquettes ».
+  await page.getByRole("button", { name: /4\. Produits semi-finis \/ Logistique/ }).click();
   await page.getByRole("button", { name: /barquettes/i }).click();
   await page.getByRole("button", { name: "Produit absent de la liste" }).click();
   await page.getByLabel("Nom du produit").fill(product);
