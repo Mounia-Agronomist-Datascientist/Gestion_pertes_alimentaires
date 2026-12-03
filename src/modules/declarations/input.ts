@@ -119,6 +119,8 @@ export const declarationInputSchema = z
       .nullable()
       .optional(),
     causeId: uuid,
+    /** Détails de la cause, quand elle en demande (au moins un, plusieurs possibles ; décision du 03/12/2026). */
+    causeDetails: z.array(z.string().trim().max(200)).max(10).nullable().optional(),
     destinations: z
       .array(
         z.object({

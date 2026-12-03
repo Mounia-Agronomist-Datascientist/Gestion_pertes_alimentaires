@@ -5,6 +5,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
 import * as s from "@/db/schema";
 import type { Db } from "@/db/types";
+import { causeDetailsFor } from "@/domain/details-causes";
 import type { LocalDate } from "@/domain/semaine-production";
 import { portionPackagingCost } from "@/modules/admin/packaging";
 import { weekCatalogs } from "@/modules/imports/catalog";
@@ -182,6 +183,7 @@ export async function getDeclarationOptions(
         name: c.name,
         description: c.description,
         isOther: c.isOther,
+        details: [...causeDetailsFor(c.code)],
         zoneIds: causeZoneRows.filter((cz) => cz.causeId === c.id).map((cz) => cz.zoneId),
         subzoneIds: causeSubzoneRows.filter((cs) => cs.causeId === c.id).map((cs) => cs.subzoneId),
       }))

@@ -124,6 +124,22 @@ describe("n° de lot, DLC et photos (règle R37)", () => {
     expect([cause!.family, cause!.avoidability]).toEqual(["fournisseur_matiere", "inevitable"]);
   });
 
+  it("au Stockage, « 3. Retour non conforme » demande au moins un détail", async () => {
+    const place: [string, string] = ["STO_BOF", "STO_MAL_RETOURNE"];
+    await expect(createDeclaration(t.db, admin, await input({}, place), NOW)).rejects.toThrow(/au moins un/);
+    const r = await createDeclaration(
+      t.db,
+      admin,
+      await input({ causeDetails: ["Produit non identifiable", "Retour dans la mauvaise chambre"] }, place),
+      NOW,
+    );
+    const [row] = await t.db.select().from(s.lossDeclarations).where(eq(s.lossDeclarations.id, r.id));
+    expect(row!.causeDetails).toEqual(["Retour dans la mauvaise chambre", "Produit non identifiable"]);
+    await expect(
+      createDeclaration(t.db, admin, await input({ causeDetails: ["Produit non identifiable"] }), NOW),
+    ).rejects.toThrow(/pas de détail/);
+  });
+
   it("une correction garde les photos listées et retire les autres", async () => {
     const r = await createDeclaration(
       t.db,

@@ -26,6 +26,7 @@ const TRACKED_FIELDS: Record<string, string> = {
   netUnitCode: "unité",
   tareTotalKg: "tare",
   causeName: "cause",
+  causeDetails: "détail de la cause",
   lots: "lots et DLC",
   comment: "commentaire",
 };
@@ -149,7 +150,12 @@ export default async function DeclarationDetailPage({
           </>
         )}
         <dt className="text-slate-500">Cause</dt>
-        <dd>{d.causeName}</dd>
+        <dd>
+          {d.causeName}
+          {d.causeDetails?.length ? (
+            <span className="block text-sm text-slate-500">{d.causeDetails.join(" · ")}</span>
+          ) : null}
+        </dd>
         <dt className="text-slate-500">Destination</dt>
         <dd>
           <ul>

@@ -15,6 +15,7 @@ import {
   trayDiscarded,
 } from "@/domain/couts";
 import { commentRequiredFor, destinationAllowedIn } from "@/domain/devenirs";
+import { checkCauseDetails } from "@/domain/details-causes";
 import { cleanSupplierName, supplierKey } from "@/domain/fournisseurs";
 import { kgPriceFallback, type KgPriceBasis } from "@/domain/matieres";
 import { periodStartError } from "@/domain/periode-perte";
@@ -584,6 +585,12 @@ async function prepareDeclaration(
       throw new DeclarationError("Cette cause n'est pas proposée dans cette sous-zone");
     }
   }
+  let causeDetails: string[] | null;
+  try {
+    causeDetails = checkCauseDetails(cause.code, input.causeDetails);
+  } catch (e) {
+    throw new DeclarationError((e as Error).message);
+  }
 
   // ─── Destinations (docs/REGLES_METIER.md R4) ────────────────────────────
   const destinationRows = await db
@@ -784,6 +791,7 @@ async function prepareDeclaration(
       packagingLabel: packaging?.label ?? null,
       causeId: cause.id,
       causeName: cause.name,
+      causeDetails,
       comment: input.comment || null,
       lots,
       destinationGapJustification: justification,

@@ -161,6 +161,8 @@ export const lossDeclarations = pgTable(
       .notNull()
       .references(() => causes.id),
     causeName: text("cause_name").notNull(),
+    /** Détails de la cause, quand elle en demande (« 3. Retour non conforme » au Stockage, décision du 03/12/2026). */
+    causeDetails: jsonb("cause_details").$type<string[]>(),
     comment: text("comment"),
     /**
      * N° de lot et DLC (Réception, Stockage ; règle R37), avec la quantité de chaque lot dans l'unité de la quantité

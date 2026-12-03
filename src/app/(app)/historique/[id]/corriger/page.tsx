@@ -129,6 +129,7 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
     occurredOn: d.occurredOn,
     occurredTime: d.occurredTime?.slice(0, 5) ?? "",
     periodStart: d.periodStart ?? null,
+    causeDetails: d.causeDetails ?? [],
     comment: d.comment ?? "",
     lotLines: (d.lots ?? []).map((l) => ({
       lotNumber: l.lotNumber ?? "",

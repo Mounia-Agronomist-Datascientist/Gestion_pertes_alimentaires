@@ -113,6 +113,8 @@ export interface WizardInitial {
   gastroCounts: Record<string, number>;
   supportId: string | null;
   causeId: string;
+  /** Détails de la cause, quand elle en demande (décision du 03/12/2026). */
+  causeDetails?: string[];
   destinationLines: { destinationId: string; quantity: string }[];
   /** Montants encaissés saisis pour les lignes de vente (en texte, clavier français). */
   recoveredAmounts?: Record<string, string>;
@@ -217,6 +219,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
   const [gastroCounts, setGastroCounts] = useState<Record<string, number>>(init?.gastroCounts ?? {});
   const [supportId, setSupportId] = useState<string | null>(init?.supportId ?? null);
   const [causeId, setCauseId] = useState<string | null>(init?.causeId ?? null);
+  const [causeDetails, setCauseDetails] = useState<string[]>(init?.causeDetails ?? []);
   const [splitMode, setSplitMode] = useState((init?.destinationLines?.length ?? 0) > 1);
   const [destinationLines, setDestinationLines] = useState<{ destinationId: string; quantity: string }[]>(
     init?.destinationLines ?? [],
@@ -492,6 +495,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
     const z = options.zones.find((x) => x.id === id)!;
     setZoneId(id);
     setCauseId(null);
+    setCauseDetails([]);
     if (z.subzones.length === 1) {
       chooseSubzone(z.subzones[0]!.id, z);
     } else {
@@ -503,6 +507,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
   function chooseSubzone(id: string, z = zone) {
     setSubzoneId(id);
     setCauseId(null);
+    setCauseDetails([]);
     writeStorage(LAST_SUBZONE_KEY, id);
     setLastSubzoneId(id);
     const sz = z?.subzones.find((x) => x.id === id);
@@ -560,6 +565,9 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
       .map((l) => options.destinations.find((d) => d.id === l.destinationId)?.kind ?? ""),
   );
   const commentMissing = commentNeeded && !comment.trim();
+  /** Détails de la cause choisie (« 3. Retour non conforme » au Stockage) : au moins un obligatoire. */
+  const detailsOffered = options.causes.find((c) => c.id === causeId)?.details ?? [];
+  const detailsMissing = detailsOffered.length > 0 && !detailsOffered.some((d) => causeDetails.includes(d));
 
   function chooseSingleDestination(destinationId: string) {
     if (!net) return;
@@ -589,6 +597,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
     setGastroCounts({});
     setSupportId(null);
     setCauseId(null);
+    setCauseDetails([]);
     setCauseGrid({});
     setSplitSaved(null);
     setSplitEntries(null);
@@ -688,6 +697,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
           }
         : null,
       causeId,
+      causeDetails: detailsOffered.length > 0 ? detailsOffered.filter((d) => causeDetails.includes(d)) : null,
       destinations: destinationLines
         .map((l) => ({
           destinationId: l.destinationId,
@@ -714,6 +724,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
           ...payload,
           ...(splitEntries?.length === causeLines.length ? splitEntries[i] : {}),
           causeId: l.causeId,
+          causeDetails: null,
           quantity: l.total,
           destinations: l.destinations.map((d) => ({
             destinationId: d.destinationId,
@@ -771,6 +782,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
           gastroCounts,
           supportId,
           causeId,
+          causeDetails,
           destinationLines,
           recoveredAmounts,
           binNumbers: Object.fromEntries(binLines.map((l) => [l.destinationId, binOf(l.destinationId).trim()])),
@@ -1389,9 +1401,11 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
                 compact
                 selected={c.id === causeId}
                 onClick={() => {
+                  if (c.id !== causeId) setCauseDetails([]);
                   setCauseId(c.id);
-                  // « Autres causes » : on reste ici pour écrire le commentaire qui explique la perte.
-                  if (!c.isOther) setStep("destination");
+                  // « Autres causes » : on reste ici pour écrire le commentaire qui explique la perte ; une cause à
+                  // détails (« 3. Retour non conforme ») : on reste ici pour les cocher.
+                  if (!c.isOther && c.details.length === 0) setStep("destination");
                 }}
               >
                 {c.name}
@@ -1399,6 +1413,39 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
               </Tile>
             ))}
           </div>
+          {detailsOffered.length > 0 && (
+            <fieldset className="flex flex-col gap-2 rounded-xl bg-white p-3">
+              <legend className="sr-only">Détail de la cause</legend>
+              <p className="font-medium">Précisez (au moins un, plusieurs possibles)</p>
+              {detailsOffered.map((d) => {
+                const on = causeDetails.includes(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={on}
+                    className={`flex min-h-12 items-center gap-3 rounded-xl border-2 px-3 text-left font-medium ${
+                      on ? "border-emerald-600 bg-emerald-50" : "border-slate-200"
+                    }`}
+                    onClick={() => setCauseDetails(on ? causeDetails.filter((x) => x !== d) : [...causeDetails, d])}
+                  >
+                    <span aria-hidden className="text-xl">
+                      {on ? "☑" : "☐"}
+                    </span>
+                    {d}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={causeDetails.length === 0}
+                onClick={() => setStep("destination")}
+              >
+                Continuer
+              </button>
+            </fieldset>
+          )}
           {causes.find((c) => c.id === causeId)?.isOther && (
             <div className="flex flex-col gap-2 rounded-xl bg-white p-3">
               <label className="flex flex-col gap-1">
@@ -1644,7 +1691,14 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
             ) : (
               <>
                 <dt className="text-slate-500">Cause</dt>
-                <dd>{causeId ? causeLabel(causeId) : ""}</dd>
+                <dd>
+                  {causeId ? causeLabel(causeId) : ""}
+                  {detailsOffered.length > 0 && (
+                    <span className={`block text-sm ${detailsMissing ? "text-red-700" : "text-slate-500"}`}>
+                      {detailsMissing ? "Détail à préciser" : causeDetails.join(" · ")}
+                    </span>
+                  )}
+                </dd>
                 <EditLink onClick={() => setStep("cause")} />
               </>
             )}
@@ -1832,6 +1886,7 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
               productWeekMismatch ||
               missingBin ||
               commentMissing ||
+              detailsMissing ||
               (!!correction && reason.trim().length < 3)
             }
             onClick={submit}

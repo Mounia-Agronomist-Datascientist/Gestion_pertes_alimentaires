@@ -219,6 +219,37 @@ test("Réception, plusieurs pertes : poubelle et période reprises, lot non visi
   await expect(page.getByRole("heading", { name: /DLC restante des produits jetés/ })).toBeVisible();
 });
 
+test("Stockage, « 3. Retour non conforme » : un ou plusieurs détails à préciser", async ({ page }) => {
+  await login(page, "admin");
+  const product = unique("Lait");
+  await page.getByRole("link", { name: /Déclarer une perte/ }).click();
+  await page.getByRole("button", { name: "2. Stockage" }).click();
+  await page.getByRole("button", { name: /Chambre BOF/ }).click();
+  await page.getByRole("button", { name: "Produit absent de la liste" }).click();
+  await page.getByLabel("Nom du produit").fill(product);
+  await page.getByRole("button", { name: "Matière première" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: /Pesée à la balance/ }).click();
+  await page.getByLabel("Quantité", { exact: true }).fill("2");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Ni n° de lot ni DLC visibles sur le produit" }).click();
+  await page.getByRole("button", { name: /Retour non conforme|Mal retourné/ }).click();
+  const next = page.getByRole("button", { name: "Continuer" });
+  await expect(next).toBeDisabled();
+  await page.getByRole("button", { name: "Retour dans la mauvaise chambre", exact: true }).click();
+  await page.getByRole("button", { name: "Produit non identifiable", exact: true }).click();
+  await next.click();
+  await page.getByRole("button", { name: /^Les Alchimistes/ }).click();
+  await expect(page.getByText("Retour dans la mauvaise chambre · Produit non identifiable")).toBeVisible();
+  await page.getByLabel("N° de poubelle").fill("12");
+  await page.getByRole("button", { name: "Valider la perte" }).click();
+  await expect(page.getByText("Perte enregistrée")).toBeVisible();
+
+  await page.goto("/historique");
+  await page.getByRole("link", { name: new RegExp(product) }).click();
+  await expect(page.getByText("Retour dans la mauvaise chambre · Produit non identifiable")).toBeVisible();
+});
+
 test("les répartitions s'affichent en anneau, avec le total au centre et la légende", async ({ page }) => {
   await login(page, "admin");
   await page.goto("/statistiques/causes");
