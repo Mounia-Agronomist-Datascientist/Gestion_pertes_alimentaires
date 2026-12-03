@@ -613,7 +613,7 @@ Migration 0037 ; les pertes déjà enregistrées gardent leur cause.
   du produit. Rangée dans « Fournisseur / matière » · inévitable de notre côté (classement proposé, à valider, R34).
 - **Stockage, détail du « 3. Retour non conforme »** (03/12/2026, migration 0052) : après ce choix, la saisie demande
   de préciser **au moins un** détail, plusieurs possibles : « Retour dans la mauvaise chambre », « Mal filmé et/ou mal
-  daté », « Produit non identifiable ». Les détails choisis sont gardés sur la perte (comme le nom de la cause) et
+  daté », « Produit non identifiable », en bulles dans le bandeau de la cause choisie. Les détails choisis sont gardés sur la perte (comme le nom de la cause) et
   affichés dans le récapitulatif et l'historique. Une correction d'une perte plus ancienne avec cette cause demande
   de choisir le détail. La liste des détails est fixée dans l'application (src/domain/details-causes.ts) : la changer
   se demande à l'équipe projet.

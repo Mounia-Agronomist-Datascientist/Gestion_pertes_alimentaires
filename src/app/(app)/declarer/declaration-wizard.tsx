@@ -1395,57 +1395,64 @@ export function DeclarationWizard({ options, userTeam, correction, batch }: Prop
       {step === "cause" && !causeSplit && (
         <Section title="Pourquoi ?">
           <div className="flex flex-col gap-2">
-            {causes.map((c) => (
-              <Tile
-                key={c.id}
-                compact
-                selected={c.id === causeId}
-                onClick={() => {
-                  if (c.id !== causeId) setCauseDetails([]);
-                  setCauseId(c.id);
-                  // « Autres causes » : on reste ici pour écrire le commentaire qui explique la perte ; une cause à
-                  // détails (« 3. Retour non conforme ») : on reste ici pour les cocher.
-                  if (!c.isOther && c.details.length === 0) setStep("destination");
-                }}
-              >
-                {c.name}
-                {c.description && <small className="font-normal opacity-80">{c.description}</small>}
-              </Tile>
-            ))}
-          </div>
-          {detailsOffered.length > 0 && (
-            <fieldset className="flex flex-col gap-2 rounded-xl bg-white p-3">
-              <legend className="sr-only">Détail de la cause</legend>
-              <p className="font-medium">Précisez (au moins un, plusieurs possibles)</p>
-              {detailsOffered.map((d) => {
-                const on = causeDetails.includes(d);
-                return (
+            {causes.map((c) => {
+              const tile = (
+                <Tile
+                  key={c.id}
+                  compact
+                  selected={c.id === causeId}
+                  onClick={() => {
+                    if (c.id !== causeId) setCauseDetails([]);
+                    setCauseId(c.id);
+                    // « Autres causes » : on reste ici pour écrire le commentaire qui explique la perte ; une cause à
+                    // détails (« 3. Retour non conforme ») : on reste ici pour les cocher dans son bandeau.
+                    if (!c.isOther && c.details.length === 0) setStep("destination");
+                  }}
+                >
+                  {c.name}
+                  {c.description && <small className="font-normal opacity-80">{c.description}</small>}
+                </Tile>
+              );
+              if (c.id !== causeId || c.details.length === 0) return tile;
+              // Cause à détails choisie : les détails en bulles dans son bandeau (même présentation que l'écriture
+              // de la DLC), au moins un, plusieurs possibles.
+              return (
+                <div key={c.id} className="flex flex-col gap-2 rounded-2xl border-2 border-brun-700 bg-creme-100 pb-3">
+                  <p className="flex min-h-14 flex-col justify-center gap-0.5 px-4 pt-3 text-lg font-semibold">
+                    {c.name}
+                    {c.description && <small className="font-normal opacity-80">{c.description}</small>}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1 px-4" role="group" aria-label="Détail de la cause">
+                    <span className="text-xs text-slate-600">Précisez (un ou plusieurs) :</span>
+                    {c.details.map((d) => {
+                      const on = causeDetails.includes(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          aria-pressed={on}
+                          className={`rounded-full border px-2 py-1 text-xs font-medium ${on ? "border-brun-700 bg-brun-700 text-white" : "border-slate-300 bg-white text-slate-700"}`}
+                          onClick={() =>
+                            setCauseDetails(on ? causeDetails.filter((x) => x !== d) : [...causeDetails, d])
+                          }
+                        >
+                          {d}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <button
-                    key={d}
                     type="button"
-                    aria-pressed={on}
-                    className={`flex min-h-12 items-center gap-3 rounded-xl border-2 px-3 text-left font-medium ${
-                      on ? "border-emerald-600 bg-emerald-50" : "border-slate-200"
-                    }`}
-                    onClick={() => setCauseDetails(on ? causeDetails.filter((x) => x !== d) : [...causeDetails, d])}
+                    className="btn-primary mx-4"
+                    disabled={causeDetails.length === 0}
+                    onClick={() => setStep("destination")}
                   >
-                    <span aria-hidden className="text-xl">
-                      {on ? "☑" : "☐"}
-                    </span>
-                    {d}
+                    Continuer
                   </button>
-                );
-              })}
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={causeDetails.length === 0}
-                onClick={() => setStep("destination")}
-              >
-                Continuer
-              </button>
-            </fieldset>
-          )}
+                </div>
+              );
+            })}
+          </div>
           {causes.find((c) => c.id === causeId)?.isOther && (
             <div className="flex flex-col gap-2 rounded-xl bg-white p-3">
               <label className="flex flex-col gap-1">
