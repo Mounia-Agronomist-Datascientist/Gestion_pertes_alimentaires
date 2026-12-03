@@ -75,7 +75,7 @@ describe("données initiales des référentiels", () => {
       "7. Non-protection des gastros",
       "8. Contamination / corps étranger",
       "9. Panne / casse machine",
-      "10. Erreur de déboîtage / préparation",
+      "10. Erreur de déboîtage / préparation (différence par rapport aux recettes prévues)",
       "11. Erreur sur les chiffres prévisionnels",
     ]);
     const cuisineRestrictions = await t.db

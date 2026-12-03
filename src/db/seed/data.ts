@@ -167,7 +167,11 @@ export const CAUSES: readonly CauseSeed[] = [
   },
   { code: "CUI_CONTAMINATION", name: "8. Contamination / corps étranger", zones: ["CUISINE"] },
   { code: "CUI_PANNE_MACHINE", name: "9. Panne / casse machine", zones: ["CUISINE"] },
-  { code: "ERREUR_PREPARATION", name: "10. Erreur de déboîtage / préparation", zones: ["CUISINE"] },
+  {
+    code: "ERREUR_PREPARATION",
+    name: "10. Erreur de déboîtage / préparation (différence par rapport aux recettes prévues)",
+    zones: ["CUISINE"],
+  },
   { code: "CUI_PREVISIONNEL", name: "11. Erreur sur les chiffres prévisionnels", zones: ["CUISINE"] },
 
   // Référentiel des pertes, étape 2 (décision du 23/11/2026)

@@ -671,7 +671,8 @@ Migration 0039 ; les pertes déjà enregistrées gardent leur cause.
   7. Non-protection des gastros (en cellule) ;
   8. Contamination / corps étranger ;
   9. Panne / casse machine ;
-  10. Erreur de déboîtage / préparation ;
+  10. Erreur de déboîtage / préparation (différence par rapport aux recettes prévues — précision ajoutée le
+  03/12/2026, migration 0053) ;
   11. Erreur sur les chiffres prévisionnels.
 - **Reprises** (même sens, renommées) : « Surcuisson / brûlé » → 2, « Surplus non réutilisable » → 4, « Chute de
   gastro » → 5, « Erreur de préparation » → 10 (qui ne sert plus au Stockage, absente de sa liste R36).
