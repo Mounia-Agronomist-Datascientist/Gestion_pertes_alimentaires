@@ -102,6 +102,8 @@ export const PROPOSED_CAUSE_CLASSIFICATION: Record<string, [CauseFamily, Avoidab
   CON_REGLAGE_LIGNE: ["equipement_process", "a_evaluer"],
   // Retours du futur utilisateur (décision du 23/11/2026, migration 0037)
   REC_ETIQUETAGE: ["fournisseur_matiere", "evitable"],
+  // Réception (décision du 03/12/2026, migration 0051) : inévitable de notre côté
+  REC_RAPPEL: ["fournisseur_matiere", "inevitable"],
   STO_RETOUR_INUTILISABLE: ["conservation", "evitable"],
   // Cuisine / Production (décision du 24/11/2026, migration 0039)
   CUI_NC_POIDS: ["organisation", "evitable"],

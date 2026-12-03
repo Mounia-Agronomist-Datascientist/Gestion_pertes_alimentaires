@@ -609,6 +609,8 @@ Migration 0037 ; les pertes déjà enregistrées gardent leur cause.
   dessouvidé, 2. Cassé / ouvert pendant la manipulation, 3. Problème de qualité (abîmé, pourri, etc.), 4. Étiquetage
   ou emballage non conforme, 5. Corps étranger / contamination ; « Autres causes » reste à la fin, sans numéro. Une
   nouvelle cause ajoutée plus tard se numérote en la renommant (Administration → Causes).
+- **Réception, 6. Rappel fournisseur** (03/12/2026, migration 0051) : le fournisseur annonce un retrait ou un rappel
+  du produit. Rangée dans « Fournisseur / matière » · inévitable de notre côté (classement proposé, à valider, R34).
 
 ## R37 — N° de lot, DLC et photos (23/11/2026)
 

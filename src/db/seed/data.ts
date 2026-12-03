@@ -182,6 +182,13 @@ export const CAUSES: readonly CauseSeed[] = [
     description: "Pas de n° de lot ou de DLC, etc.",
     zones: ["RECEPTION"],
   },
+  // Réception (décision du 03/12/2026, migration 0051)
+  {
+    code: "REC_RAPPEL",
+    name: "6. Rappel fournisseur",
+    description: "Le fournisseur annonce un retrait ou un rappel du produit",
+    zones: ["RECEPTION"],
+  },
   {
     code: "STO_RETOUR_INUTILISABLE",
     name: "5. Retour non utilisable",

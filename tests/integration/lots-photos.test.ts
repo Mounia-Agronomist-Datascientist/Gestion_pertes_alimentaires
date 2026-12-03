@@ -111,6 +111,19 @@ describe("n° de lot, DLC et photos (règle R37)", () => {
     expect(row!.causeName).toBe("5. Retour non utilisable");
   });
 
+  it("à la Réception, la cause « 6. Rappel fournisseur »", async () => {
+    const r = await createDeclaration(
+      t.db,
+      admin,
+      await input({ lots: [{ lotNumber: "R6", dlc: "2026-11-30", quantity: 50 }] }, ["REC_RECEPTION", "REC_RAPPEL"]),
+      NOW,
+    );
+    const [row] = await t.db.select().from(s.lossDeclarations).where(eq(s.lossDeclarations.id, r.id));
+    expect(row!.causeName).toBe("6. Rappel fournisseur");
+    const [cause] = await t.db.select().from(s.causes).where(eq(s.causes.code, "REC_RAPPEL"));
+    expect([cause!.family, cause!.avoidability]).toEqual(["fournisseur_matiere", "inevitable"]);
+  });
+
   it("une correction garde les photos listées et retire les autres", async () => {
     const r = await createDeclaration(
       t.db,
